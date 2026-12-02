@@ -38,6 +38,17 @@ Se ve bien igual y funcionan los quizzes y el creador (lo que crees se guarda en
   - Tu pregunta puede ser multiple choice (completás las 3 incorrectas) o de respuesta libre. En la libre se aceptan errores de tipeo chicos, no importan las tildes ni las mayúsculas, alcanza con el apellido y podés poner alternativas con `/` (ej: `Kempes / Mario Kempes`).
   - Si se corta la conexión tenés 30 segundos para volver sin perder la partida.
 
+## Árbitro con Google (reclamos)
+
+Cuando alguien reclama una pregunta propia, el servidor le pide a Gemini que lo busque en Google y decida:
+
+- Si la pregunta no es de fútbol o tiene más de una respuesta posible → pierde una vida el que la hizo.
+- Si la respuesta del que preguntó estaba mal → pierde una vida y su próximo turno.
+- Si estaba bien → pierde una vida el que reclamó (si las dos respuestas valen, nadie pierde).
+
+Para activarlo hace falta una clave gratis de Gemini (https://aistudio.google.com/apikey) en la variable de entorno `GEMINI_API_KEY`. En Render: Environment → Add Environment Variable. Opcional: `GEMINI_MODEL` para elegir el modelo (por defecto `gemini-2.5-flash`).
+Sin clave, o si Google no responde, vuelve al sistema viejo: el que preguntó reconoce el error o se anula la pregunta.
+
 ## Estructura
 
 ```
@@ -48,5 +59,6 @@ public/index.html    página
 public/style.css     estilos
 public/app.js        cliente (WebSocket nativo del navegador, sin librerías)
 FutQuiz.html         versión en un solo archivo (se genera con: node build-single.js)
+test/judge.js        prueba del árbitro (server con JUDGE_MOCK=1)
 test/e2e.js          prueba de una partida online completa (con el server prendido: node test/e2e.js)
 ```

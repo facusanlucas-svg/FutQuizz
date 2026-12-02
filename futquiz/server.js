@@ -107,6 +107,8 @@ app.use('/api', (req, res, next) => {
 });
 app.use(express.static(path.join(__dirname, 'public')));
 
+app.get('/api/config', (req, res) => res.json({ judgeEnabled: JUDGE_ENABLED }));
+
 app.get('/api/categories', (req, res) => {
   res.json({
     builtin: BUILTIN.map(({ id, name, emoji, desc, questions }) => ({ id, name, emoji, desc, count: questions.length })),
@@ -182,7 +184,7 @@ setInterval(() => {
   });
 }, 20000);
 
-const T = { choose: 15, bank: 20, write: 90, answer: 40, review: 25, dispute: 30, reveal: 3.5, reconnect: 30 };
+const T = { choose: 15, bank: 20, write: 90, answer: 40, review: 25, dispute: 30, judging: 35, reveal: 3.5, verdict: 10, reconnect: 30 };
 
 const rooms = new Map(); // code -> room
 const tokenRoom = new Map(); // token -> code
@@ -364,14 +366,156 @@ function acceptMiss(room) {
   setPhase(room, 'challenge-result', T.reveal, () => endTurn(room));
 }
 
+// ---------- árbitro con Google (Gemini + búsqueda de Google) ----------
+const GEMINI_KEY = process.env.GEMINI_API_KEY || '';
+const JUDGE_MOCK = process.env.JUDGE_MOCK === '1'; // solo para tests
+const JUDGE_ENABLED = !!GEMINI_KEY || JUDGE_MOCK;
+const GEMINI_MODELS = [process.env.GEMINI_MODEL, 'gemini-2.5-flash', 'gemini-flash-latest'].filter(Boolean);
+
+function judgePrompt(c) {
+  return `Sos el árbitro de un juego de preguntas de fútbol entre dos personas. Un jugador escribió una pregunta con su respuesta, el rival respondió otra cosa y reclamó que la respuesta del que preguntó está mal.
+Usá la búsqueda de Google para verificar los datos. No inventes.
+
+Pregunta: ${c.q}
+${c.options ? `Opciones que tenía el rival: ${c.options.join(' | ')}\n` : ''}Respuesta que puso el que preguntó: ${c.ok}
+Respuesta del rival: ${c.given}
+
+Decidí:
+- esFutbol: true si la pregunta es sobre fútbol (jugadores, clubes, selecciones, torneos, historia, reglas, DTs, estadios, etc.).
+- respuestaUnica: true si la pregunta tiene una sola respuesta correcta clara. false si es ambigua, opinable, está mal planteada o tiene varias respuestas válidas a la vez.
+- respuestaCorrecta: la respuesta correcta según lo que encontraste (corta).
+- preguntadorAcierta: true si la respuesta del que preguntó es correcta. Aceptá apodos, solo apellido, tildes o errores de tipeo chicos.
+- rivalAcierta: true si la respuesta del rival también es correcta, con el mismo criterio.
+- explicacion: una o dos oraciones en español rioplatense explicando la decisión.
+
+Respondé SOLO con un objeto JSON, sin texto antes ni después, con estas claves: esFutbol, respuestaUnica, respuestaCorrecta, preguntadorAcierta, rivalAcierta, explicacion.`;
+}
+
+function mockJudge(c) {
+  // árbitro falso para pruebas: "noesfutbol" o "varias" en la pregunta fuerzan esos casos;
+  // la respuesta correcta es la que empieza con "ok:" si aparece en la pregunta, si no la del que preguntó.
+  const m = c.q.match(/ok:([^?]+)/);
+  const real = m ? m[1].trim() : c.ok;
+  return {
+    esFutbol: !/noesfutbol/i.test(c.q),
+    respuestaUnica: !/varias/i.test(c.q),
+    respuestaCorrecta: real,
+    preguntadorAcierta: freeTextMatches(c.ok, real),
+    rivalAcierta: freeTextMatches(c.given, real),
+    explicacion: 'Veredicto de prueba.',
+    fuentes: [{ title: 'Fuente de prueba', uri: 'https://example.com' }],
+  };
+}
+
+async function askGemini(c) {
+  if (JUDGE_MOCK) return mockJudge(c);
+  let lastErr;
+  for (const model of GEMINI_MODELS) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), (T.judging - 5) * 1000);
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_KEY },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: judgePrompt(c) }] }],
+          tools: [{ google_search: {} }],
+        }),
+        signal: ctrl.signal,
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        lastErr = new Error(`${model}: ${r.status} ${data?.error?.message || ''}`.slice(0, 300));
+        if (r.status === 404 || r.status === 400) continue; // modelo no disponible: probamos el siguiente
+        throw lastErr;
+      }
+      const cand = data.candidates?.[0];
+      const text = (cand?.content?.parts || []).map((p) => p.text || '').join('');
+      const json = text.match(/\{[\s\S]*\}/);
+      if (!json) throw new Error('Gemini no devolvió JSON: ' + text.slice(0, 200));
+      const v = JSON.parse(json[0]);
+      const fuentes = (cand?.groundingMetadata?.groundingChunks || [])
+        .map((g) => g.web)
+        .filter((w) => w && w.uri)
+        .slice(0, 3)
+        .map((w) => ({ title: clean(w.title || 'Fuente', 80), uri: w.uri }));
+      return {
+        esFutbol: v.esFutbol !== false,
+        respuestaUnica: v.respuestaUnica !== false,
+        respuestaCorrecta: clean(v.respuestaCorrecta, 120),
+        preguntadorAcierta: v.preguntadorAcierta === true,
+        rivalAcierta: v.rivalAcierta === true,
+        explicacion: clean(v.explicacion, 400),
+        fuentes,
+      };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  throw lastErr || new Error('Sin modelos disponibles');
+}
+
 function dispute(room) {
   if (room.phase !== 'challenge-review') return;
   const answerer = P(room, other(room.turn));
-  if (answerer.disputesLeft <= 0) return;
-  answerer.disputesLeft--;
   room.challenge.disputed = true;
   log(room, `${answerer.name} reclama: dice que la respuesta de ${P(room, room.turn).name} está mal`);
+
+  if (!JUDGE_ENABLED) return manualDispute(room);
+
+  const c = room.challenge;
+  setPhase(room, 'judging', T.judging, () => {
+    // si Google tarda demasiado, decide el que preguntó como antes
+    log(room, 'Google tardó demasiado, decide el que preguntó');
+    manualDispute(room, true);
+  });
+  askGemini(c)
+    .then((v) => {
+      if (room.phase !== 'judging' || room.challenge !== c) return;
+      applyVerdict(room, v);
+    })
+    .catch((err) => {
+      console.error('Árbitro Google falló:', err.message);
+      if (room.phase !== 'judging' || room.challenge !== c) return;
+      log(room, 'No se pudo consultar a Google, decide el que preguntó');
+      manualDispute(room, true);
+    });
+}
+
+// Plan B si no hay árbitro: el que preguntó reconoce el error o se anula (máximo 2 reclamos)
+function manualDispute(room, fromJudge = false) {
+  const answerer = P(room, other(room.turn));
+  if (!fromJudge) {
+    if (answerer.disputesLeft <= 0) return;
+    answerer.disputesLeft--;
+  }
   setPhase(room, 'dispute', T.dispute, () => resolveDispute(room, false));
+}
+
+function applyVerdict(room, v) {
+  const c = room.challenge;
+  const asker = room.turn;
+  const answerer = other(asker);
+  c.verdict = v;
+  let over = false;
+  if (!v.esFutbol || !v.respuestaUnica) {
+    c.resolution = 'invalid';
+    const why = !v.esFutbol ? 'la pregunta no era de fútbol' : 'la pregunta tenía más de una respuesta';
+    over = loseLife(room, asker, why);
+  } else if (!v.preguntadorAcierta) {
+    c.resolution = 'asker-wrong';
+    P(room, asker).skipNext = true;
+    over = loseLife(room, asker, 'Google dice que su respuesta estaba mal');
+    if (!over) log(room, `${P(room, asker).name} pierde su próximo turno`);
+  } else if (v.rivalAcierta) {
+    c.resolution = 'both-right';
+    log(room, 'Google dice que las dos respuestas valen: nadie pierde vida');
+  } else {
+    c.resolution = 'bad-claim';
+    over = loseLife(room, answerer, 'reclamó y la respuesta estaba bien');
+  }
+  if (over) return;
+  setPhase(room, 'challenge-result', T.verdict, () => endTurn(room));
 }
 
 function resolveDispute(room, askerAdmits) {
@@ -413,7 +557,7 @@ function viewFor(room, me) {
   const isAsker = me === room.turn;
   let challenge = null;
   if (c) {
-    const showAnswer = isAsker || ['challenge-review', 'dispute', 'challenge-result', 'over'].includes(room.phase);
+    const showAnswer = isAsker || ['challenge-review', 'judging', 'dispute', 'challenge-result', 'over'].includes(room.phase);
     challenge = {
       q: c.q,
       options: c.options,
@@ -422,6 +566,7 @@ function viewFor(room, me) {
       correct: c.correct,
       disputed: c.disputed,
       resolution: c.resolution,
+      verdict: c.verdict || null,
     };
   }
   return {
@@ -429,6 +574,7 @@ function viewFor(room, me) {
     category: room.category,
     categoryName: categoryName(room.category),
     settings: room.settings,
+    judgeEnabled: JUDGE_ENABLED,
     me,
     turn: room.turn,
     phase: room.phase,
@@ -648,6 +794,7 @@ wss.on('connection', (ws) => {
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`⚽ FutQuiz corriendo en http://localhost:${PORT}`);
+  console.log(JUDGE_ENABLED ? '🔎 Árbitro con Google: activado' : '🔎 Árbitro con Google: desactivado (falta GEMINI_API_KEY)');
   // IPs de la red local, para entrar desde el celu conectado al mismo WiFi
   const nets = require('os').networkInterfaces();
   Object.values(nets).flat().filter((n) => n && n.family === 'IPv4' && !n.internal)
