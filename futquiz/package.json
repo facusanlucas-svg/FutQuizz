@@ -1,0 +1,16 @@
+{
+  "name": "futquiz",
+  "version": "1.0.0",
+  "description": "Quiz de fútbol con modo online 1v1 por WebSockets",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "ws": "^8.23.1"
+  }
+}
