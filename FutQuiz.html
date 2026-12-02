@@ -159,6 +159,13 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); }
 .compare small { color: var(--muted); display: block; margin-bottom: 4px; }
 .compare b { font-size: 18px; }
 .hint { color: var(--muted); font-size: 13px; }
+.verdict { background: rgba(198, 244, 50, .07); border: 1px solid rgba(198, 244, 50, .35); border-radius: 12px; padding: 12px 14px; margin-top: 4px; }
+.verdict small { color: var(--muted); display: block; margin-bottom: 4px; }
+.verdict b { font-size: 18px; }
+.verdict p { margin: 8px 0 0; font-size: 14px; }
+.checks { display: grid; gap: 2px; margin-top: 8px; font-size: 13px; }
+.sources { margin-top: 8px; font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.sources a { color: var(--accent); }
 .lobby { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 @media (max-width: 760px) { .lobby { grid-template-columns: 1fr; } }
 label.f { display: grid; gap: 6px; font-size: 13px; color: var(--muted); }
@@ -1001,7 +1008,7 @@ async function renderLobby(presetCat) {
         h('button', { class: 'btn primary', onclick: () => code.value.trim() && socket.emit('room:join', { code: code.value.trim().toUpperCase() }) }, 'Entrar'),
         h('div', { class: 'hint' },
           h('b', {}, 'Cómo funcionan las preguntas propias: '),
-          'escribís una pregunta y la respuesta. Si tu rival la erra, pierde una vida. Si reclama y reconocés que tu respuesta estaba mal, la vida la perdés vos y además perdés tu próximo turno. Si no lo reconocés, el desafío se anula (cada jugador tiene 2 reclamos).'),
+          'escribís una pregunta y la respuesta. Si tu rival la erra, pierde una vida. Si reclama, decide Google y nadie puede cambiar el resultado: si tu respuesta estaba mal perdés vos la vida y tu próximo turno; si la pregunta no es de fútbol o tiene más de una respuesta posible, también perdés vos una vida; y si estaba todo bien, el que reclamó pierde una vida.'),
       ),
     ),
   );
@@ -1041,7 +1048,7 @@ function renderGame() {
   const key = [s.phase, s.turn, s.bank?.q, s.bank?.picked, s.challenge?.q, s.challenge?.given, s.challenge?.resolution, s.rematch.join(), s.players.map((p) => p.connected).join()].join('|');
   if (key !== lastStageKey) {
     const needsMe = (s.phase === 'choose' && s.turn === s.me) || (s.phase === 'challenge-answer' && s.turn !== s.me) ||
-      (s.phase === 'challenge-review' && s.turn !== s.me) || (s.phase === 'dispute' && s.turn === s.me);
+      (s.phase === 'challenge-review' && s.turn !== s.me);
     if (needsMe && lastStageKey !== null && navigator.vibrate) navigator.vibrate(60);
     lastStageKey = key;
     $stage.replaceChildren(...stage(s).filter(Boolean));
@@ -1057,7 +1064,7 @@ function updateTimer() {
   if (!s || !$timerBar) return;
   if (!s.deadline || s.phase.endsWith('result')) { $timerWrap.style.visibility = 'hidden'; return; }
   $timerWrap.style.visibility = 'visible';
-  const total = { choose: 15, bank: 20, writing: 90, 'challenge-answer': 40, 'challenge-review': 25, dispute: 30 }[s.phase] || 20;
+  const total = { choose: 15, bank: 20, writing: 90, 'challenge-answer': 40, 'challenge-review': 25, judging: 45 }[s.phase] || 20;
   const left = Math.max(0, (s.deadline - (Date.now() + clockOffset)) / 1000);
   $timerBar.style.width = Math.min(100, (left / total) * 100) + '%';
   $timerWrap.classList.toggle('low', left < 5);
@@ -1068,7 +1075,7 @@ function renderBoard(s) {
     ? h('div', { class: 'player' + (i === s.turn && s.phase !== 'waiting' && s.phase !== 'over' ? ' turn' : '') + (i === 1 ? ' right' : '') },
         h('div', { class: 'pname' }, p.name, i === s.me ? ' (vos)' : '', p.connected ? '' : ' · 📡 desconectado'),
         h('div', { class: 'hearts' }, hearts(p.lives, s.settings.lives)),
-        h('div', { class: 'small' }, `🎯 ${p.challengesLeft} preguntas propias · ⚖️ ${p.disputesLeft} reclamos${p.skipNext ? ' · ⏭️ pierde el próximo turno' : ''}`))
+        h('div', { class: 'small' }, `🎯 ${p.challengesLeft} preguntas propias${p.skipNext ? ' · ⏭️ pierde el próximo turno' : ''}`))
     : h('div', { class: 'player' + (i === 1 ? ' right' : '') }, h('div', { class: 'pname pulse' }, 'Esperando rival…'));
   $board.replaceChildren(card(s.players[0], 0), h('div', { class: 'vs' }, 'VS', h('div', { class: 'code' }, `SALA ${s.code} · ${s.categoryName}`)), card(s.players[1], 1));
 }
@@ -1080,6 +1087,45 @@ function optionButtons(options, { onPick, answer = null, picked = null, disabled
     else if (answer != null && k === picked) cls.push('wrong');
     return h('button', { class: cls.join(' '), disabled: disabled || answer != null, onclick: () => onPick && onPick(k) }, o);
   }));
+}
+
+// Quién pierde la vida y por qué, después de un desafío
+function resultBlock(s) {
+  const c = s.challenge;
+  const me = s.me;
+  const myTurn = s.turn === me;
+  const rivalName = s.players[1 - me]?.name;
+  const turnName = s.players[s.turn]?.name;
+  if (c.disputed) {
+    const p = c.penalty;
+    const iLost = p && p.index === me;
+    const head = p ? `❤️ Pierde una vida: ${iLost ? 'vos' : p.who}` : '🤝 Nadie pierde vida';
+    return [h('div', { class: 'banner ' + (!p ? 'warn' : iLost ? 'bad' : 'good') },
+      h('div', { style: 'font-size:20px;font-weight:800' }, head),
+      c.reason ? h('div', { style: 'margin-top:6px' }, h('b', {}, 'Motivo: '), c.reason) : null)];
+  }
+  const answerer = myTurn ? rivalName : 'Vos';
+  const msgs = {
+    correct: ['good', `✅ ${answerer} ${myTurn ? 'la sacó' : 'la sacaste'}. Nadie pierde vida.`],
+    miss: [myTurn ? 'good' : 'bad', `❤️ Pierde una vida: ${myTurn ? rivalName : 'vos'}`, `${myTurn ? rivalName + ' aceptó que la erró' : 'Aceptaste que la erraste'}.`],
+    timeout: [myTurn ? 'good' : 'bad', `❤️ Pierde una vida: ${myTurn ? rivalName : 'vos'}`, `${myTurn ? rivalName + ' no respondió' : 'No respondiste'} a tiempo.`],
+  };
+  const [cls, head, why] = msgs[c.resolution] || ['warn', ''];
+  return [h('div', { class: 'banner ' + cls }, h('div', { style: 'font-size:20px;font-weight:800' }, head), why ? h('div', { style: 'margin-top:6px' }, h('b', {}, 'Motivo: '), why) : null)];
+}
+
+function verdictBox(c) {
+  const v = c.verdict;
+  if (!v) return null;
+  return h('div', { class: 'verdict' },
+    h('div', {}, h('small', {}, v.conBusqueda === false ? '🤖 Según Gemini (Google no dejó buscar, decidió con lo que sabe)' : '🔎 Según Google'), h('b', {}, v.respuestaCorrecta || '—')),
+    h('div', { class: 'checks' },
+      h('span', {}, v.esFutbol ? '✅ Es de fútbol' : '❌ No es de fútbol'),
+      h('span', {}, v.respuestaUnica ? '✅ Tiene una sola respuesta' : '❌ Tiene más de una respuesta'),
+      h('span', {}, v.preguntadorAcierta ? '✅ La respuesta del que preguntó está bien' : '❌ La respuesta del que preguntó está mal'),
+      h('span', {}, v.rivalAcierta ? '✅ La respuesta del que reclamó está bien' : '❌ La respuesta del que reclamó está mal')),
+    v.explicacion ? h('p', {}, v.explicacion) : null,
+    v.fuentes?.length ? h('div', { class: 'sources' }, 'Fuentes: ', ...v.fuentes.map((f) => h('a', { href: f.uri, target: '_blank', rel: 'noopener noreferrer' }, f.title))) : null);
 }
 
 function stage(s) {
@@ -1150,6 +1196,7 @@ function stage(s) {
           h('label', { class: 'f' }, 'Respuesta correcta (podés poner alternativas con "/", ej: Kempes / Mario Kempes)', ok),
           h('div', { class: 'qedit' }, h('div', { class: 'opts' }, ...bads)),
           h('p', { class: 'hint' }, 'Si completás las 3 incorrectas es multiple choice. Si las dejás vacías, tu rival escribe la respuesta (se aceptan errores de tipeo chicos y el apellido solo).'),
+          s.judgeEnabled ? h('p', { class: 'hint' }, '⚠️ Si tu rival reclama, se revisa en Google: si la pregunta no es de fútbol, tiene más de una respuesta posible o pusiste mal la respuesta, perdés vos una vida.') : null,
           h('button', { class: 'btn primary big', onclick: send }, 'Mandar pregunta 🎯'),
         ),
       ];
@@ -1191,41 +1238,26 @@ function stage(s) {
         cmp,
         h('div', { class: 'row' },
           h('button', { class: 'btn', onclick: () => socket.emit('challenge:accept') }, 'Acepto, la erré (pierdo 1 vida)'),
-          h('button', { class: 'btn primary', disabled: meP.disputesLeft <= 0, onclick: () => socket.emit('challenge:dispute') }, `⚖️ Reclamar: su respuesta está mal (${meP.disputesLeft})`),
+          h('button', { class: 'btn primary', onclick: () => socket.emit('challenge:dispute') }, '🔎 Reclamar: que lo revise Google'),
         ),
-        h('p', { class: 'hint' }, 'Si reclamás, tu rival decide: si reconoce el error pierde él una vida y su próximo turno; si no, se anula la pregunta.'),
+        h('p', { class: 'hint' }, 'Si reclamás, decide Google y nadie puede cambiar el resultado. Si tu rival tenía razón, perdés vos una vida. Si su respuesta estaba mal, la pierde él (y su próximo turno). Si la pregunta no es de fútbol o tiene más de una respuesta posible, también la pierde él.'),
       ];
     }
 
-    case 'dispute': {
-      const cmp = h('div', { class: 'compare' },
-        h('div', {}, h('small', {}, myTurn ? 'Pusiste' : `Puso ${turnName}`), h('b', {}, c.ok)),
-        h('div', {}, h('small', {}, myTurn ? `Respondió ${rival.name}` : 'Respondiste'), h('b', {}, c.given)));
-      if (!myTurn) return [h('div', { class: 'banner warn' }, '⚖️ Reclamo enviado'), h('div', { class: 'qtext' }, c.q), cmp, h('p', { class: 'pulse sub' }, `${turnName} está decidiendo…`)];
+    case 'judging':
       return [
-        h('div', { class: 'banner warn' }, `⚖️ ${rival.name} dice que tu respuesta está mal`),
+        h('div', { class: 'banner warn' }, `⚖️ ${myTurn ? rival.name + ' reclamó' : 'Reclamaste'}: revisando en Google…`),
         h('div', { class: 'qtext' }, c.q),
-        cmp,
-        h('div', { class: 'row' },
-          h('button', { class: 'btn danger', onclick: () => socket.emit('challenge:resolve', { admit: true }) }, 'Sí, me equivoqué (pierdo vida y turno)'),
-          h('button', { class: 'btn', onclick: () => socket.emit('challenge:resolve', { admit: false }) }, 'Mi respuesta está bien (se anula)'),
-        ),
-        h('p', { class: 'hint' }, 'Jugá limpio 😉'),
+        h('div', { class: 'compare' },
+          h('div', {}, h('small', {}, myTurn ? 'Tu respuesta' : `Respuesta de ${turnName}`), h('b', {}, c.ok)),
+          h('div', {}, h('small', {}, myTurn ? `Respondió ${rival.name}` : 'Respondiste'), h('b', {}, c.given))),
+        h('p', { class: 'pulse sub', style: 'text-align:center;font-size:22px' }, '🔎 Buscando en Google…'),
       ];
-    }
 
     case 'challenge-result': {
-      const answererName = myTurn ? rival.name : 'Vos';
-      const msgs = {
-        correct: ['good', `✅ ${answererName} ${myTurn ? 'la sacó' : 'la sacaste'}. Nadie pierde vida.`],
-        miss: ['bad', `❌ ${answererName} ${myTurn ? 'la erró' : 'la erraste'}: -1 vida.`],
-        timeout: ['bad', `⏱️ ${answererName} no ${myTurn ? 'respondió' : 'respondiste'} a tiempo: -1 vida.`],
-        'asker-wrong': ['bad', `🙃 ${myTurn ? 'Pusiste' : turnName + ' puso'} mal la respuesta: -1 vida y pierde el próximo turno.`],
-        annulled: ['warn', '🤝 Pregunta anulada. Nadie pierde vida.'],
-      };
-      const [cls, text] = msgs[c.resolution] || ['warn', ''];
-      return [h('div', { class: 'banner ' + cls }, text), h('div', { class: 'qtext' }, c.q),
-        h('div', { class: 'compare' }, h('div', {}, h('small', {}, 'Respuesta del que preguntó'), h('b', {}, c.ok)), h('div', {}, h('small', {}, 'Respondió'), h('b', {}, c.given)))];
+      return [...resultBlock(s), h('div', { class: 'qtext', style: 'font-size:18px' }, c.q),
+        h('div', { class: 'compare' }, h('div', {}, h('small', {}, myTurn ? 'Tu respuesta' : `Respuesta de ${turnName}`), h('b', {}, c.ok)), h('div', {}, h('small', {}, myTurn ? `Respondió ${rival.name}` : 'Respondiste'), h('b', {}, c.given))),
+        verdictBox(c)];
     }
 
     case 'over': {
@@ -1235,6 +1267,7 @@ function stage(s) {
       return [h('div', { class: 'result' },
         h('div', { class: 'confetti' }, won ? '🏆' : '💀'),
         h('h1', {}, won ? '¡Ganaste!' : `Ganó ${s.players[s.winner]?.name ?? 'tu rival'}`),
+        c?.disputed && c.reason ? h('div', { style: 'text-align:left;max-width:560px;margin:14px auto' }, ...resultBlock(s), verdictBox(c)) : null,
         h('p', { class: 'sub' }, rivalAsked && !iAsked ? `${rival.name} quiere la revancha` : iAsked ? 'Esperando que tu rival acepte…' : ''),
         h('div', { class: 'row', style: 'justify-content:center' },
           rival?.connected !== false ? h('button', { class: 'btn primary', disabled: iAsked, onclick: () => socket.emit('game:rematch') }, '🔁 Revancha') : null,

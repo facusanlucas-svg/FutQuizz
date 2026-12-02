@@ -107,6 +107,8 @@ app.use('/api', (req, res, next) => {
 });
 app.use(express.static(path.join(__dirname, 'public')));
 
+app.get('/api/config', (req, res) => res.json({ judgeEnabled: JUDGE_ENABLED }));
+
 app.get('/api/categories', (req, res) => {
   res.json({
     builtin: BUILTIN.map(({ id, name, emoji, desc, questions }) => ({ id, name, emoji, desc, count: questions.length })),
@@ -182,7 +184,7 @@ setInterval(() => {
   });
 }, 20000);
 
-const T = { choose: 15, bank: 20, write: 90, answer: 40, review: 25, dispute: 30, reveal: 3.5, reconnect: 30 };
+const T = { choose: 15, bank: 20, write: 90, answer: 40, review: 25, dispute: 30, judging: 45, reveal: 3.5, verdict: 10, reconnect: 30 };
 
 const rooms = new Map(); // code -> room
 const tokenRoom = new Map(); // token -> code
@@ -225,7 +227,6 @@ function addPlayer(room, token, name) {
     name,
     lives: room.settings.lives,
     challengesLeft: room.settings.challenges,
-    disputesLeft: 2,
     skipNext: false,
     connected: true,
     dcTimer: null,
@@ -364,29 +365,172 @@ function acceptMiss(room) {
   setPhase(room, 'challenge-result', T.reveal, () => endTurn(room));
 }
 
-function dispute(room) {
-  if (room.phase !== 'challenge-review') return;
-  const answerer = P(room, other(room.turn));
-  if (answerer.disputesLeft <= 0) return;
-  answerer.disputesLeft--;
-  room.challenge.disputed = true;
-  log(room, `${answerer.name} reclama: dice que la respuesta de ${P(room, room.turn).name} está mal`);
-  setPhase(room, 'dispute', T.dispute, () => resolveDispute(room, false));
+// ---------- árbitro con Google (Gemini + búsqueda de Google) ----------
+const GEMINI_KEY = process.env.GEMINI_API_KEY || '';
+const JUDGE_MOCK = process.env.JUDGE_MOCK === '1'; // solo para tests
+const JUDGE_ENABLED = !!GEMINI_KEY || JUDGE_MOCK;
+const GEMINI_MODELS = [...new Set([process.env.GEMINI_MODEL, 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest'].filter(Boolean))];
+
+function judgePrompt(c) {
+  return `Sos el árbitro de un juego de preguntas de fútbol entre dos personas. Un jugador escribió una pregunta con su respuesta, el rival respondió otra cosa y reclamó que la respuesta del que preguntó está mal.
+Usá la búsqueda de Google para verificar los datos. No inventes.
+
+Pregunta: ${c.q}
+${c.options ? `Opciones que tenía el rival: ${c.options.join(' | ')}\n` : ''}Respuesta que puso el que preguntó: ${c.ok}
+Respuesta del rival: ${c.given}
+
+Decidí:
+- esFutbol: true si la pregunta es sobre fútbol (jugadores, clubes, selecciones, torneos, historia, reglas, DTs, estadios, etc.).
+- respuestaUnica: true si la pregunta tiene una sola respuesta correcta clara. false si es ambigua, opinable, está mal planteada o tiene varias respuestas válidas a la vez.
+- respuestaCorrecta: la respuesta correcta según lo que encontraste (corta).
+- preguntadorAcierta: true si la respuesta del que preguntó es correcta. Aceptá apodos, solo apellido, tildes o errores de tipeo chicos.
+- rivalAcierta: true si la respuesta del rival también es correcta, con el mismo criterio.
+- explicacion: una o dos oraciones en español rioplatense explicando la decisión.
+
+Respondé SOLO con un objeto JSON, sin texto antes ni después, con estas claves: esFutbol, respuestaUnica, respuestaCorrecta, preguntadorAcierta, rivalAcierta, explicacion.`;
 }
 
-function resolveDispute(room, askerAdmits) {
-  if (room.phase !== 'dispute') return;
-  const asker = room.turn;
-  if (askerAdmits) {
-    room.challenge.resolution = 'asker-wrong';
-    P(room, asker).skipNext = true;
-    if (loseLife(room, asker, 'puso mal la respuesta de su desafío')) return;
-    log(room, `${P(room, asker).name} pierde su próximo turno`);
-  } else {
-    room.challenge.resolution = 'annulled';
-    log(room, 'Desafío anulado: nadie pierde vida');
+function mockJudge(c) {
+  // árbitro falso para pruebas: "noesfutbol" o "varias" en la pregunta fuerzan esos casos;
+  // la respuesta correcta es la que empieza con "ok:" si aparece en la pregunta, si no la del que preguntó.
+  const m = c.q.match(/ok:([^?]+)/);
+  const real = m ? m[1].trim() : c.ok;
+  return {
+    esFutbol: !/noesfutbol/i.test(c.q),
+    respuestaUnica: !/varias/i.test(c.q),
+    respuestaCorrecta: real,
+    preguntadorAcierta: freeTextMatches(c.ok, real),
+    rivalAcierta: freeTextMatches(c.given, real),
+    explicacion: 'Veredicto de prueba.',
+    fuentes: [{ title: 'Fuente de prueba', uri: 'https://example.com' }],
+  };
+}
+
+async function callGemini(model, c, withSearch) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 14000);
+  try {
+    const body = { contents: [{ parts: [{ text: judgePrompt(c) }] }] };
+    if (withSearch) body.tools = [{ google_search: {} }];
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_KEY },
+      body: JSON.stringify(body),
+      signal: ctrl.signal,
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      const err = new Error(`${model}${withSearch ? ' (con búsqueda)' : ''}: ${r.status} ${data?.error?.message || ''}`.slice(0, 300));
+      err.status = r.status;
+      throw err;
+    }
+    const cand = data.candidates?.[0];
+    const text = (cand?.content?.parts || []).map((p) => p.text || '').join('');
+    const json = text.match(/\{[\s\S]*\}/);
+    if (!json) throw new Error(`${model}: no devolvió JSON: ${text.slice(0, 200)}`);
+    const v = JSON.parse(json[0]);
+    const fuentes = (cand?.groundingMetadata?.groundingChunks || [])
+      .map((g) => g.web)
+      .filter((w) => w && w.uri)
+      .slice(0, 3)
+      .map((w) => ({ title: clean(w.title || 'Fuente', 80), uri: w.uri }));
+    return {
+      esFutbol: v.esFutbol !== false,
+      respuestaUnica: v.respuestaUnica !== false,
+      respuestaCorrecta: clean(v.respuestaCorrecta, 120),
+      preguntadorAcierta: v.preguntadorAcierta === true,
+      rivalAcierta: v.rivalAcierta === true,
+      explicacion: clean(v.explicacion, 400),
+      fuentes,
+      conBusqueda: withSearch,
+    };
+  } finally {
+    clearTimeout(timer);
   }
-  setPhase(room, 'challenge-result', T.reveal, () => endTurn(room));
+}
+
+// Prueba cada modelo: primero buscando en Google; si Google no deja buscar (sin cupo),
+// el mismo modelo decide con lo que sabe.
+async function askGemini(c) {
+  if (JUDGE_MOCK) return mockJudge(c);
+  const errors = [];
+  for (const model of GEMINI_MODELS) {
+    for (const withSearch of [true, false]) {
+      try {
+        return await callGemini(model, c, withSearch);
+      } catch (err) {
+        errors.push(err.message);
+        if (err.status === 404 || (err.status === 400 && /model/i.test(err.message))) break; // modelo no existe: siguiente
+      }
+    }
+  }
+  throw new Error(errors.join(' | '));
+}
+
+function dispute(room) {
+  if (room.phase !== 'challenge-review') return;
+  const c = room.challenge;
+  const answerer = P(room, other(room.turn));
+  c.disputed = true;
+  log(room, `${answerer.name} reclama: dice que la respuesta de ${P(room, room.turn).name} está mal`);
+
+  if (!JUDGE_ENABLED) return annul(room, 'No hay árbitro configurado, así que la pregunta se anula.');
+
+  setPhase(room, 'judging', T.judging, () => annul(room, 'Google tardó demasiado en responder, así que la pregunta se anula.'));
+  askGemini(c)
+    .then((v) => {
+      if (room.phase !== 'judging' || room.challenge !== c) return;
+      applyVerdict(room, v);
+    })
+    .catch((err) => {
+      console.error('Árbitro Google falló:', err.message);
+      if (room.phase !== 'judging' || room.challenge !== c) return;
+      annul(room, 'No se pudo consultar a Google, así que la pregunta se anula.');
+    });
+}
+
+function annul(room, reason) {
+  const c = room.challenge;
+  c.resolution = 'annulled';
+  c.penalty = null;
+  c.reason = reason;
+  log(room, `${reason} Nadie pierde vida.`);
+  setPhase(room, 'challenge-result', T.verdict, () => endTurn(room));
+}
+
+function applyVerdict(room, v) {
+  const c = room.challenge;
+  const asker = room.turn;
+  const answerer = other(asker);
+  const askerName = P(room, asker).name;
+  const answererName = P(room, answerer).name;
+  c.verdict = v;
+  let loser = null;
+  if (!v.esFutbol) {
+    c.resolution = 'invalid';
+    loser = asker;
+    c.reason = `${askerName} hizo una pregunta que no es de fútbol.`;
+  } else if (!v.respuestaUnica) {
+    c.resolution = 'invalid';
+    loser = asker;
+    c.reason = `${askerName} hizo una pregunta con más de una respuesta posible.`;
+  } else if (!v.preguntadorAcierta) {
+    c.resolution = 'asker-wrong';
+    loser = asker;
+    P(room, asker).skipNext = true;
+    c.reason = `${askerName} puso mal la respuesta de su pregunta${v.respuestaCorrecta ? ` (la correcta es ${v.respuestaCorrecta})` : ''}. Además pierde su próximo turno.`;
+  } else if (v.rivalAcierta) {
+    c.resolution = 'both-right';
+    c.reason = `Las dos respuestas son correctas, así que nadie pierde vida.`;
+  } else {
+    c.resolution = 'bad-claim';
+    loser = answerer;
+    c.reason = `${answererName} reclamó, pero la respuesta de ${askerName} estaba bien.`;
+  }
+  c.penalty = loser === null ? null : { who: P(room, loser).name, index: loser };
+  log(room, `Veredicto: ${c.reason}`);
+  if (loser !== null && loseLife(room, loser, 'veredicto del reclamo')) return;
+  setPhase(room, 'challenge-result', T.verdict, () => endTurn(room));
 }
 
 function startGame(room) {
@@ -398,7 +542,6 @@ function startGame(room) {
   room.players.forEach((p) => {
     p.lives = room.settings.lives;
     p.challengesLeft = room.settings.challenges;
-    p.disputesLeft = 2;
     p.skipNext = false;
   });
   room.turn = Math.floor(Math.random() * 2);
@@ -413,7 +556,7 @@ function viewFor(room, me) {
   const isAsker = me === room.turn;
   let challenge = null;
   if (c) {
-    const showAnswer = isAsker || ['challenge-review', 'dispute', 'challenge-result', 'over'].includes(room.phase);
+    const showAnswer = isAsker || ['challenge-review', 'judging', 'challenge-result', 'over'].includes(room.phase);
     challenge = {
       q: c.q,
       options: c.options,
@@ -422,6 +565,9 @@ function viewFor(room, me) {
       correct: c.correct,
       disputed: c.disputed,
       resolution: c.resolution,
+      verdict: c.verdict || null,
+      penalty: c.penalty || null,
+      reason: c.reason || null,
     };
   }
   return {
@@ -429,6 +575,7 @@ function viewFor(room, me) {
     category: room.category,
     categoryName: categoryName(room.category),
     settings: room.settings,
+    judgeEnabled: JUDGE_ENABLED,
     me,
     turn: room.turn,
     phase: room.phase,
@@ -438,7 +585,6 @@ function viewFor(room, me) {
       name: p.name,
       lives: p.lives,
       challengesLeft: p.challengesLeft,
-      disputesLeft: p.disputesLeft,
       skipNext: p.skipNext,
       connected: p.connected,
     })),
@@ -616,12 +762,6 @@ wss.on('connection', (ws) => {
     dispute(r);
   });
 
-  socket.on('challenge:resolve', (data) => {
-    const r = room();
-    if (!r || myIndex(r) !== r.turn) return;
-    resolveDispute(r, !!data?.admit);
-  });
-
   socket.on('game:rematch', () => {
     const r = room();
     if (!r || r.phase !== 'over') return;
@@ -648,6 +788,7 @@ wss.on('connection', (ws) => {
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`⚽ FutQuiz corriendo en http://localhost:${PORT}`);
+  console.log(JUDGE_ENABLED ? '🔎 Árbitro con Google: activado' : '🔎 Árbitro con Google: desactivado (falta GEMINI_API_KEY)');
   // IPs de la red local, para entrar desde el celu conectado al mismo WiFi
   const nets = require('os').networkInterfaces();
   Object.values(nets).flat().filter((n) => n && n.family === 'IPv4' && !n.internal)

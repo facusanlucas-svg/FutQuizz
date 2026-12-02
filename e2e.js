@@ -61,43 +61,27 @@ async function until(fn, ms = 6000) {
   assert.strictEqual(opp.state.challenge.resolution, 'correct');
   console.log('desafío libre con acentos distintos: OK');
 
-  // 3) siguiente turno: desafío donde el que pregunta pone mal la respuesta y lo reconoce
+  // 3) reclamo sin árbitro configurado: se anula solo, nadie decide ni pierde vida
   await until(() => byTurn()[0] === opp && opp.state.phase === 'choose');
   [cur, opp] = byTurn();
-  const livesBefore = cur.state.players[cur.state.me].lives;
+  const livesBefore = A.state.players.map((p) => p.lives).join();
   cur.s.emit('game:choose', { mode: 'challenge' });
   await until(() => cur.state.phase === 'writing');
   cur.s.emit('challenge:submit', { q: '¿Cuántos Mundiales tiene Argentina?', ok: '2', bad: ['3', '4', '1'] });
   await until(() => opp.state.phase === 'challenge-answer');
-  const idx3 = opp.state.challenge.options.indexOf('3');
-  opp.s.emit('challenge:answer', { value: idx3 });
+  opp.s.emit('challenge:answer', { value: opp.state.challenge.options.indexOf('3') });
   await until(() => opp.state.phase === 'challenge-review');
   opp.s.emit('challenge:dispute');
-  await until(() => cur.state.phase === 'dispute');
-  cur.s.emit('challenge:resolve', { admit: true });
   await until(() => cur.state.phase === 'challenge-result');
-  assert.strictEqual(cur.state.players[cur.state.me].lives, livesBefore - 1);
-  assert.strictEqual(cur.state.players[cur.state.me].skipNext, true);
-  console.log('reclamo aceptado: el que preguntó pierde vida y turno: OK');
-  const asker = cur;
-
-  // tras el resultado juega el rival, y como el que preguntó pierde turno, el rival juega de nuevo
-  await until(() => opp.state.phase === 'choose');
-  assert.strictEqual(opp.state.turn, opp.state.me);
-  opp.s.emit('game:choose', { mode: 'bank' });
-  await until(() => opp.state.phase === 'bank');
-  opp.s.emit('game:answer', { index: 1 });
-  await until(() => opp.state.phase === 'bank-result' || opp.state.phase === 'over');
-  await until(() => opp.state.phase === 'choose' || opp.state.phase === 'over', 8000);
-  if (opp.state.phase !== 'over') {
-    assert.strictEqual(opp.state.turn, opp.state.me, 'el rival debería volver a jugar (turno salteado)');
-    assert.strictEqual(asker.state.players[asker.state.me].skipNext, false);
-    console.log('turno salteado: OK');
-  }
+  assert.strictEqual(cur.state.challenge.resolution, 'annulled');
+  assert.strictEqual(A.state.players.map((p) => p.lives).join(), livesBefore);
+  console.log('reclamo sin árbitro: se anula solo:', cur.state.challenge.reason);
 
   // 4) a muerte: el que tiene el turno juega banco y erra a propósito hasta perder
   let guard = 0;
   while (A.state.phase !== 'over' && guard++ < 40) {
+    await until(() => ['choose', 'bank', 'over'].includes(A.state.phase), 15000);
+    if (A.state.phase === 'over') break;
     [cur] = byTurn();
     if (cur.state.phase === 'choose') cur.s.emit('game:choose', { mode: 'bank' });
     await until(() => cur.state.phase === 'bank' || cur.state.phase === 'over', 8000);
