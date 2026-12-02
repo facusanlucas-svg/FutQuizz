@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1f14" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>FutQuiz ⚽</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;800&display=swap" rel="stylesheet" />
+  <style>
+:root {
+  --bg: #0b1f14;
+  --pitch: #12321f;
+  --pitch-2: #174128;
+  --line: rgba(255, 255, 255, 0.14);
+  --chalk: #f2f5ef;
+  --muted: #9fb8a7;
+  --accent: #c6f432;
+  --accent-ink: #13240f;
+  --red: #ff5a5f;
+  --green: #3ddc84;
+  --gold: #ffd166;
+  --radius: 14px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+html { background: var(--bg); -webkit-text-size-adjust: 100%; }
+html { background: var(--bg); }
+body {
+  font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  color: var(--chalk);
+  background:
+    repeating-linear-gradient(90deg, transparent 0 80px, rgba(255,255,255,0.018) 80px 160px),
+    radial-gradient(circle at 50% -10%, #1d5233 0, var(--bg) 60%);
+  background-attachment: fixed;
+  min-height: 100vh;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: inherit; }
+
+/* header */
+.top {
+  display: flex; align-items: center; gap: 24px; flex-wrap: wrap;
+  padding: 14px 28px; border-bottom: 1px solid var(--line);
+  position: sticky; top: 0; z-index: 10;
+  background: rgba(11, 31, 20, 0.85); backdrop-filter: blur(8px);
+}
+.logo { font-family: 'Bebas Neue', Impact, sans-serif; font-size: 34px; letter-spacing: 1px; text-decoration: none; }
+.logo span { color: var(--accent); }
+.top nav { display: flex; gap: 6px; flex: 1; }
+.top nav a { text-decoration: none; padding: 8px 14px; border-radius: 999px; color: var(--muted); font-weight: 600; }
+.top nav a.active, .top nav a:hover { background: var(--pitch-2); color: var(--chalk); }
+.name { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.name input { width: 140px; }
+
+main { max-width: 1080px; margin: 0 auto; padding: 28px 20px 80px; }
+h1, h2, h3 { font-family: 'Bebas Neue', Impact, sans-serif; letter-spacing: .5px; font-weight: 400; margin: 0 0 10px; }
+h1 { font-size: 54px; line-height: 1; }
+h2 { font-size: 34px; }
+h3 { font-size: 24px; }
+.sub { color: var(--muted); margin: 0 0 24px; }
+.hero { display: flex; justify-content: space-between; align-items: end; gap: 20px; flex-wrap: wrap; margin-bottom: 26px; }
+.hero h1 span { color: var(--accent); }
+
+/* inputs y botones */
+input, select, textarea {
+  background: var(--pitch); border: 1px solid var(--line); border-radius: 10px;
+  padding: 10px 12px; outline: none; width: 100%;
+}
+input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border: 0; border-radius: 12px; padding: 12px 18px; cursor: pointer;
+  font-weight: 800; background: var(--pitch-2); text-decoration: none; transition: transform .08s, filter .15s;
+}
+@media (hover: hover) { .btn:hover { filter: brightness(1.15); } }
+.btn:active { transform: scale(.97); }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); }
+.btn.danger { background: var(--red); color: #fff; }
+.btn.ghost { background: transparent; border: 1px solid var(--line); }
+.btn.big { padding: 18px 24px; font-size: 18px; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.stack { display: grid; gap: 12px; }
+
+/* tarjetas */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+.card {
+  background: linear-gradient(160deg, var(--pitch-2), var(--pitch));
+  border: 1px solid var(--line); border-radius: var(--radius); padding: 18px;
+  position: relative; overflow: hidden;
+}
+.cat { cursor: pointer; transition: transform .12s, border-color .12s; display: flex; flex-direction: column; gap: 6px; min-height: 160px; }
+@media (hover: hover) { .cat:hover { transform: translateY(-3px); border-color: var(--accent); } }
+.cat .emoji { font-size: 32px; }
+.cat .title { font-family: 'Bebas Neue', Impact, sans-serif; font-size: 28px; line-height: 1; }
+.cat .desc { color: var(--muted); font-size: 14px; flex: 1; }
+.cat .meta { font-size: 12px; color: var(--muted); }
+.cat .actions { display: flex; gap: 6px; margin-top: 6px; }
+.cat .actions .btn { padding: 8px 10px; font-size: 13px; flex: 1; }
+.section-title { margin: 34px 0 12px; display: flex; align-items: center; justify-content: space-between; }
+.empty { color: var(--muted); border: 1px dashed var(--line); padding: 20px; border-radius: var(--radius); text-align: center; }
+
+/* preguntas */
+.qbox { max-width: 720px; margin: 0 auto; }
+.qtext { font-size: 26px; font-weight: 800; line-height: 1.25; margin: 10px 0 20px; }
+.options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 600px) { .options { grid-template-columns: 1fr; } h1 { font-size: 40px; } }
+.opt {
+  text-align: left; padding: 16px; border-radius: 12px; border: 2px solid var(--line);
+  background: var(--pitch); cursor: pointer; font-weight: 600; min-height: 60px;
+}
+@media (hover: hover) { .opt:hover:not(:disabled) { border-color: var(--accent); } }
+.opt { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.opt:disabled { cursor: default; }
+.opt.correct { border-color: var(--green); background: rgba(61, 220, 132, .18); }
+.opt.wrong { border-color: var(--red); background: rgba(255, 90, 95, .18); }
+.timer { height: 8px; background: var(--pitch); border-radius: 99px; overflow: hidden; margin: 6px 0 4px; }
+.timer > div { height: 100%; background: var(--accent); width: 100%; transition: width .2s linear; }
+.timer.low > div { background: var(--red); }
+.progress { display: flex; justify-content: space-between; color: var(--muted); font-size: 14px; }
+.result { text-align: center; padding: 40px 20px; }
+.result .score { font-family: 'Bebas Neue', Impact, sans-serif; font-size: 110px; line-height: 1; color: var(--accent); }
+
+/* online */
+.board { display: grid; grid-template-columns: 1fr auto 1fr; grid-template-areas: 'p0 vs p1'; gap: 12px; align-items: stretch; margin-bottom: 18px; }
+.board > :nth-child(1) { grid-area: p0; } .board > :nth-child(2) { grid-area: vs; } .board > :nth-child(3) { grid-area: p1; }
+.player { padding: 14px 16px; border-radius: var(--radius); background: var(--pitch); border: 2px solid var(--line); }
+.player.turn { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(198, 244, 50, .12); }
+.player.right { text-align: right; }
+.player .pname { font-weight: 800; font-size: 18px; }
+.player .hearts { font-size: 22px; letter-spacing: 2px; margin: 4px 0; }
+.player .small { color: var(--muted); font-size: 12px; }
+.vs { display: flex; flex-direction: column; justify-content: center; align-items: center; font-family: 'Bebas Neue'; font-size: 34px; color: var(--muted); }
+.vs .code { font-family: Inter; font-size: 11px; letter-spacing: 1px; }
+.stage { min-height: 320px; }
+.layout { display: grid; grid-template-columns: 1fr 260px; gap: 18px; }
+@media (max-width: 860px) { .layout { grid-template-columns: 1fr; } .log { max-height: 160px; } }
+.log { font-size: 13px; color: var(--muted); max-height: 420px; overflow: auto; }
+.log div { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.log div:last-child { color: var(--chalk); }
+.waiting { text-align: center; padding: 30px; }
+.bigcode { font-family: 'Bebas Neue', Impact, sans-serif; font-size: 90px; letter-spacing: 10px; color: var(--accent); line-height: 1; }
+.pulse { animation: pulse 1.4s infinite; }
+@keyframes pulse { 50% { opacity: .45; } }
+.choice { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 600px) { .choice { grid-template-columns: 1fr; } }
+.choice .btn { flex-direction: column; padding: 26px 18px; text-align: center; }
+.choice .btn small { font-weight: 400; opacity: .8; }
+.banner { padding: 16px 18px; border-radius: var(--radius); background: var(--pitch); border: 1px solid var(--line); margin-bottom: 14px; }
+.banner.good { border-color: var(--green); }
+.banner.bad { border-color: var(--red); }
+.banner.warn { border-color: var(--gold); }
+.compare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+.compare > div { background: var(--pitch); border-radius: 12px; padding: 12px; border: 1px solid var(--line); }
+.compare small { color: var(--muted); display: block; margin-bottom: 4px; }
+.compare b { font-size: 18px; }
+.hint { color: var(--muted); font-size: 13px; }
+.lobby { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 760px) { .lobby { grid-template-columns: 1fr; } }
+label.f { display: grid; gap: 6px; font-size: 13px; color: var(--muted); }
+
+/* crear */
+.qedit { display: grid; gap: 8px; }
+.qedit .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.qedit .okin { border-color: rgba(61, 220, 132, .5); }
+.qedit header { display: flex; justify-content: space-between; align-items: center; }
+.qedit header b { font-family: 'Bebas Neue'; font-size: 22px; font-weight: 400; }
+
+.toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+  background: var(--chalk); color: var(--bg); padding: 12px 18px; border-radius: 12px;
+  font-weight: 700; z-index: 100; box-shadow: 0 10px 30px rgba(0,0,0,.4);
+}
+.confetti { font-size: 60px; animation: pop .6s ease-out; }
+@keyframes pop { from { transform: scale(.2); opacity: 0; } }
+
+/* ---------- celular ---------- */
+@media (max-width: 640px) {
+  .top { padding: 10px 14px; gap: 8px 12px; }
+  .logo { font-size: 28px; }
+  .name { margin-left: auto; }
+  .name span { display: none; }
+  .name input { width: 120px; padding: 8px 10px; }
+  .top nav { order: 3; flex-basis: 100%; justify-content: space-between; }
+  .top nav a { flex: 1; text-align: center; padding: 8px 6px; font-size: 14px; }
+  main { padding: 16px 12px 60px; }
+  h1 { font-size: 40px; }
+  h2 { font-size: 28px; }
+  .sub { margin-bottom: 16px; }
+  .hero .row { width: 100%; }
+  .hero .row .btn { flex: 1; }
+  .btn.big { padding: 15px 16px; font-size: 16px; }
+  .grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .cat { min-height: 0; padding: 14px; }
+  .cat .title { font-size: 23px; }
+  .cat .desc { font-size: 13px; }
+  .cat .actions { flex-direction: column; }
+  .card { padding: 14px; }
+  .qtext { font-size: 20px; margin: 8px 0 14px; }
+  .opt { padding: 14px; min-height: 54px; }
+  /* marcador: los dos jugadores arriba, la sala abajo */
+  .board { grid-template-columns: 1fr 1fr; grid-template-areas: 'p0 p1' 'vs vs'; gap: 8px; margin-bottom: 10px; }
+  .vs { flex-direction: row; gap: 8px; font-size: 18px; }
+  .player { padding: 10px; }
+  .player .pname { font-size: 15px; }
+  .player .hearts { font-size: 16px; letter-spacing: 0; }
+  .player .small { font-size: 11px; }
+  .stage { min-height: 0; }
+  .bigcode { font-size: 70px; letter-spacing: 6px; }
+  .waiting { padding: 16px 0; }
+  .stage .row .btn, .result .row .btn { flex: 1 1 100%; }
+  .compare b { font-size: 16px; }
+  .qedit .opts { grid-template-columns: 1fr; }
+  .result { padding: 24px 8px; }
+  .result .score { font-size: 84px; }
+  .lobby .row { flex-wrap: wrap !important; }
+  /* inputs a 16px para que iPhone no haga zoom al tocarlos */
+  input, select, textarea { font-size: 16px; }
+  .toast { width: calc(100% - 24px); text-align: center; bottom: 16px; }
+}
+@media (max-width: 360px) {
+  .grid { grid-template-columns: 1fr; }
+}
+
+</style>
+</head>
+<body>
+  <header class="top">
+    <a class="logo" href="#/" data-nav="home">FUT<span>QUIZ</span></a>
+    <nav>
+      <a href="#/" data-nav="home">Quizzes</a>
+      <a href="#/online" data-nav="online">Online 1v1</a>
+      <a href="#/crear" data-nav="create">Crear quiz</a>
+    </nav>
+    <label class="name">
+      <span>Tu nombre</span>
+      <input id="nameInput" maxlength="20" placeholder="Jugador" />
+    </label>
+  </header>
+
+  <main id="app"></main>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <script>
+// Banco de preguntas: 50 por categoría.
+// Formato: Q(pregunta, correcta, incorrecta1, incorrecta2, incorrecta3)
+// Datos revisados a diciembre de 2026.
+
+function Q(q, ok, b1, b2, b3) {
+  return { q, ok, bad: [b1, b2, b3] };
+}
+
+const FUTQUIZ_QUIZZES = [
+  {
+    id: 'retro',
+    name: 'Retro',
+    emoji: '📼',
+    desc: 'Mundiales viejos, leyendas y partidos que ya son historia',
+    questions: [
+      Q('¿Qué selección ganó el primer Mundial, en 1930?', 'Uruguay', 'Argentina', 'Italia', 'Brasil'),
+      Q('¿Contra quién hizo Maradona el gol de la "Mano de Dios" en México 86?', 'Inglaterra', 'Bélgica', 'Alemania Federal', 'Italia'),
+      Q('¿Cuántos Mundiales ganó Pelé como jugador?', '3', '2', '4', '1'),
+      Q('¿Cómo se conoce la derrota de Brasil contra Uruguay en el Mundial 1950?', 'Maracanazo', 'Mineirazo', 'Centenariazo', 'Pacaembuazo'),
+      Q('¿Quién fue el goleador del Mundial 1978?', 'Mario Kempes', 'Leopoldo Luque', 'Rob Rensenbrink', 'Teófilo Cubillas'),
+      Q('¿A quién le pegó el cabezazo Zidane en la final de 2006?', 'Marco Materazzi', 'Gennaro Gattuso', 'Fabio Cannavaro', 'Alessandro Nesta'),
+      Q('¿Quién tiene el récord de goles en un solo Mundial (13 en Suecia 1958)?', 'Just Fontaine', 'Pelé', 'Gerd Müller', 'Sándor Kocsis'),
+      Q('¿Qué selección ganó de sorpresa la Euro 2004?', 'Grecia', 'Portugal', 'República Checa', 'Dinamarca'),
+      Q('¿Qué apodo tenía la Holanda de Cruyff en el Mundial 74?', 'La Naranja Mecánica', 'La Máquina', 'El Ballet Azul', 'Los Tulipanes'),
+      Q('¿Quién ganó el Mundial de Italia 90?', 'Alemania Federal', 'Argentina', 'Italia', 'Inglaterra'),
+      Q('¿Cuántos goles hizo Ronaldo Nazário en el Mundial 2002?', '8', '6', '7', '9'),
+      Q('Hasta Qatar 2022, ¿quién era el máximo goleador de la historia de los Mundiales?', 'Miroslav Klose', 'Ronaldo Nazário', 'Gerd Müller', 'Lionel Messi'),
+      Q('¿A qué equipo le ganó Boca la Intercontinental del 2000 en Tokio?', 'Real Madrid', 'Milan', 'Bayern Múnich', 'Manchester United'),
+      Q('¿Quién ganó el Mundial de México 70?', 'Brasil', 'Italia', 'Alemania Federal', 'Inglaterra'),
+      Q('¿Qué selección ganó la Euro 92 entrando a último momento en lugar de Yugoslavia?', 'Dinamarca', 'Suecia', 'Holanda', 'Alemania'),
+      Q('¿Quién ganó el Mundial 1998?', 'Francia', 'Brasil', 'Croacia', 'Holanda'),
+      Q('¿Quién hizo dos goles de cabeza en la final del 98?', 'Zinedine Zidane', 'Thierry Henry', 'Emmanuel Petit', 'Youri Djorkaeff'),
+      Q('¿Quién tiró por arriba el último penal de la final de USA 94?', 'Roberto Baggio', 'Franco Baresi', 'Daniele Massaro', 'Paolo Maldini'),
+      Q('¿Quién ganó el Mundial de USA 94?', 'Brasil', 'Italia', 'Suecia', 'Bulgaria'),
+      Q('¿Qué selección africana llegó a cuartos en Italia 90 con Roger Milla?', 'Camerún', 'Nigeria', 'Egipto', 'Senegal'),
+      Q('¿Qué arquero colombiano hizo el "escorpión" en Wembley en 1995?', 'René Higuita', 'Óscar Córdoba', 'Faryd Mondragón', 'Miguel Calero'),
+      Q('¿Quién ganó el Mundial 1966?', 'Inglaterra', 'Alemania Federal', 'Portugal', 'Brasil'),
+      Q('¿Qué portugués fue el goleador del Mundial 66?', 'Eusébio', 'Mário Coluna', 'José Torres', 'António Simões'),
+      Q('¿Qué selección ganó los Mundiales de 1934 y 1938?', 'Italia', 'Uruguay', 'Alemania', 'Hungría'),
+      Q('¿Qué selección perdió la final del 54 siendo la gran favorita ("el Milagro de Berna")?', 'Hungría', 'Austria', 'Uruguay', 'Brasil'),
+      Q('¿Quién ganó el Mundial 1974?', 'Alemania Federal', 'Holanda', 'Polonia', 'Brasil'),
+      Q('¿Quién ganó el Mundial de España 82?', 'Italia', 'Alemania Federal', 'Polonia', 'Francia'),
+      Q('¿Qué italiano fue el goleador del Mundial 82?', 'Paolo Rossi', 'Alessandro Altobelli', 'Bruno Conti', 'Francesco Graziani'),
+      Q('¿A qué selección le hizo Paolo Rossi un hat-trick en el famoso 3-2 de Sarriá en 1982?', 'Brasil', 'Argentina', 'Polonia', 'Alemania Federal'),
+      Q('¿Qué club ganó la primera Copa Libertadores, en 1960?', 'Peñarol', 'Nacional', 'Independiente', 'Santos'),
+      Q('¿Qué club tiene más Copas Libertadores?', 'Independiente', 'Boca Juniors', 'Peñarol', 'River Plate'),
+      Q('¿Qué club argentino ganó la Intercontinental 1986 contra el Steaua Bucarest?', 'River Plate', 'Independiente', 'Argentinos Juniors', 'Boca Juniors'),
+      Q('¿Qué equipo ganó la Champions 1999 con dos goles en el descuento contra el Bayern?', 'Manchester United', 'Juventus', 'Barcelona', 'Arsenal'),
+      Q('¿En qué año fue la final de Estambul, cuando el Liverpool le remontó un 0-3 al Milan?', '2005', '2004', '2006', '2007'),
+      Q('¿Qué club holandés ganó tres Copas de Europa seguidas (1971-73) con Cruyff?', 'Ajax', 'Feyenoord', 'PSV', 'Twente'),
+      Q('¿A qué jugador le decían "Il Divin Codino"?', 'Roberto Baggio', 'Gianfranco Zola', 'Alessandro Del Piero', 'Paolo Rossi'),
+      Q('¿Qué apodo tenía Garrincha?', 'La alegría del pueblo', 'O Rei', 'O Fenômeno', 'Galinho'),
+      Q('¿Qué club ganó la Champions 2004 con Mourinho como DT?', 'Porto', 'Mónaco', 'Deportivo La Coruña', 'Chelsea'),
+      Q('¿Qué club francés ganó la Champions 1993?', 'Olympique de Marsella', 'PSG', 'Mónaco', 'Lyon'),
+      Q('¿Qué selección ganó la Euro 88 con la volea de Van Basten en la final?', 'Holanda', 'Unión Soviética', 'Alemania Federal', 'Italia'),
+      Q('¿Qué uruguayo fue elegido mejor jugador del Mundial 2010?', 'Diego Forlán', 'Luis Suárez', 'Edinson Cavani', 'Sebastián Abreu'),
+      Q('¿Contra quién ganó Brasil la final del Mundial 2002?', 'Alemania', 'Turquía', 'Corea del Sur', 'Inglaterra'),
+      Q('¿Qué dos países organizaron juntos el Mundial 2002?', 'Corea del Sur y Japón', 'China y Japón', 'Corea del Sur y China', 'Japón y Australia'),
+      Q('¿Qué selección anfitriona llegó a semifinales en 2002?', 'Corea del Sur', 'Japón', 'Estados Unidos', 'Senegal'),
+      Q('¿En qué club brasileño jugó Pelé casi toda su carrera?', 'Santos', 'Flamengo', 'Corinthians', 'Botafogo'),
+      Q('¿En qué club de Estados Unidos terminó su carrera Pelé?', 'New York Cosmos', 'LA Galaxy', 'Chicago Sting', 'Tampa Bay Rowdies'),
+      Q('¿A quién le decían "Der Kaiser"?', 'Franz Beckenbauer', 'Gerd Müller', 'Lothar Matthäus', 'Karl-Heinz Rummenigge'),
+      Q('¿Para qué selección jugaba Panenka, el que inventó el penal picado en la final de la Euro 76?', 'Checoslovaquia', 'Hungría', 'Polonia', 'Yugoslavia'),
+      Q('¿Con qué número jugaba Pelé en la selección?', '10', '9', '7', '11'),
+      Q('¿Qué apodo tenía Gerd Müller?', 'Der Bomber', 'Der Kaiser', 'Der Panzer', 'Der Titan'),
+    ],
+  },
+  {
+    id: 'actual',
+    name: 'Actualidad',
+    emoji: '🔥',
+    desc: 'Mundial 2026, Champions, ligas y Balón de Oro de las últimas temporadas',
+    questions: [
+      Q('¿Quién ganó el Mundial 2026?', 'España', 'Argentina', 'Francia', 'Inglaterra'),
+      Q('¿Quién hizo el gol de España en la final del Mundial 2026?', 'Ferran Torres', 'Lamine Yamal', 'Mikel Oyarzabal', 'Nico Williams'),
+      Q('¿En qué estadio se jugó la final del Mundial 2026?', 'MetLife Stadium (Nueva Jersey)', 'Estadio Azteca (CDMX)', 'SoFi Stadium (Los Ángeles)', 'AT&T Stadium (Dallas)'),
+      Q('¿Cuántas selecciones jugaron el Mundial 2026?', '48', '32', '40', '64'),
+      Q('¿Quién ganó la Bota de Oro del Mundial 2026?', 'Kylian Mbappé', 'Lionel Messi', 'Harry Kane', 'Erling Haaland'),
+      Q('¿Cuántos goles hizo Mbappé en el Mundial 2026?', '10', '8', '9', '12'),
+      Q('¿Quién fue elegido mejor jugador del Mundial 2026?', 'Rodri', 'Lamine Yamal', 'Lionel Messi', 'Kylian Mbappé'),
+      Q('¿Quién ganó el Guante de Oro (mejor arquero) del Mundial 2026?', 'Unai Simón', 'Emiliano Martínez', 'Mike Maignan', 'Jordan Pickford'),
+      Q('¿Quién fue elegido mejor jugador joven del Mundial 2026?', 'Pau Cubarsí', 'Lamine Yamal', 'Désiré Doué', 'Kobbie Mainoo'),
+      Q('¿Qué selección salió tercera en el Mundial 2026?', 'Inglaterra', 'Francia', 'Brasil', 'Noruega'),
+      Q('¿Qué selección salió cuarta en el Mundial 2026?', 'Francia', 'Inglaterra', 'Portugal', 'Países Bajos'),
+      Q('¿Hasta qué instancia llegó la Noruega de Haaland en el Mundial 2026?', 'Cuartos de final', 'Octavos de final', 'Semifinales', 'Fase de grupos'),
+      Q('¿Quién terminó segundo en la tabla de goleadores del Mundial 2026?', 'Lionel Messi', 'Harry Kane', 'Erling Haaland', 'Lautaro Martínez'),
+      Q('¿Quién fue el máximo asistidor del Mundial 2026?', 'Michael Olise', 'Lamine Yamal', 'Bruno Fernandes', 'Lionel Messi'),
+      Q('¿Quién fue el máximo goleador de España en el Mundial 2026?', 'Mikel Oyarzabal', 'Ferran Torres', 'Lamine Yamal', 'Dani Olmo'),
+      Q('Después del Mundial 2026, ¿quién es el máximo goleador de la historia de los Mundiales?', 'Kylian Mbappé', 'Miroslav Klose', 'Lionel Messi', 'Ronaldo Nazário'),
+      Q('¿Quién ganó el Balón de Oro 2026?', 'Harry Kane', 'Lamine Yamal', 'Kylian Mbappé', 'Ousmane Dembélé'),
+      Q('¿En qué ciudad se hizo la gala del Balón de Oro 2026, la primera fuera de Francia?', 'Londres', 'Madrid', 'Zúrich', 'Múnich'),
+      Q('¿Quién ganó la Champions 2025-26?', 'PSG', 'Arsenal', 'Real Madrid', 'Bayern Múnich'),
+      Q('¿Contra quién ganó el PSG la final de Champions 2026?', 'Arsenal', 'Inter', 'Barcelona', 'Liverpool'),
+      Q('¿Cómo se definió la final de Champions 2026?', 'Por penales, después de un 1-1', 'PSG ganó 2-0', 'Con gol en el alargue', 'Arsenal ganó 2-1'),
+      Q('¿En qué ciudad se jugó la final de Champions 2026?', 'Budapest', 'Múnich', 'Madrid', 'Estambul'),
+      Q('¿Quién hizo el gol del PSG en la final de Champions 2026, de penal?', 'Ousmane Dembélé', 'Khvicha Kvaratskhelia', 'Vitinha', 'Désiré Doué'),
+      Q('¿Quién abrió el marcador para el Arsenal en la final de Champions 2026?', 'Kai Havertz', 'Bukayo Saka', 'Martin Ødegaard', 'Declan Rice'),
+      Q('¿Cuántas Champions ganó Luis Enrique como DT (2015, 2025 y 2026)?', '3', '2', '4', '1'),
+      Q('¿Quién ganó el Balón de Oro 2025?', 'Ousmane Dembélé', 'Lamine Yamal', 'Mohamed Salah', 'Vitinha'),
+      Q('¿Por cuánto le ganó el PSG al Inter la final de Champions 2025?', '5-0', '3-0', '2-1', '4-1'),
+      Q('¿En qué ciudad se jugó la final de Champions 2025?', 'Múnich', 'Budapest', 'Londres', 'Estambul'),
+      Q('¿Quién ganó el Mundial de Clubes 2025 en Estados Unidos?', 'Chelsea', 'PSG', 'Real Madrid', 'Bayern Múnich'),
+      Q('¿Quién ganó la Premier League 2025-26?', 'Arsenal', 'Manchester City', 'Liverpool', 'Chelsea'),
+      Q('¿Cuántos años llevaba el Arsenal sin ganar la Premier antes de 2026?', '22', '15', '19', '25'),
+      Q('¿Quién ganó la Premier League 2024-25?', 'Liverpool', 'Arsenal', 'Manchester City', 'Chelsea'),
+      Q('¿Quién fue el DT de ese Liverpool campeón 2024-25?', 'Arne Slot', 'Jürgen Klopp', 'Xabi Alonso', 'Thomas Frank'),
+      Q('¿Quién ganó LaLiga 2025-26?', 'Barcelona', 'Real Madrid', 'Atlético de Madrid', 'Villarreal'),
+      Q('¿Quién ganó la Serie A 2025-26?', 'Inter', 'Napoli', 'Juventus', 'Milan'),
+      Q('¿Quién ganó la Bundesliga 2025-26?', 'Bayern Múnich', 'Bayer Leverkusen', 'Borussia Dortmund', 'Stuttgart'),
+      Q('¿Cuántos goles hizo Harry Kane en la Bundesliga 2025-26?', '36', '30', '41', '28'),
+      Q('¿Quién ganó la Copa del Rey 2026?', 'Real Sociedad', 'Atlético de Madrid', 'Barcelona', 'Athletic Club'),
+      Q('¿Contra quién ganó la Real Sociedad la final de Copa del Rey 2026?', 'Atlético de Madrid', 'Barcelona', 'Real Madrid', 'Betis'),
+      Q('¿Qué arquero atajó dos penales en la final de Copa del Rey 2026?', 'Unai Marrero', 'Álex Remiro', 'Jan Oblak', 'Juan Musso'),
+      Q('¿Quién hizo el gol del Barça para ganarle al Madrid la final de Copa del Rey 2025?', 'Jules Koundé', 'Ferran Torres', 'Raphinha', 'Pedri'),
+      Q('¿Quién ganó la Copa Libertadores 2025?', 'Flamengo', 'Palmeiras', 'Botafogo', 'Racing'),
+      Q('¿Quién hizo el gol de Flamengo en la final de la Libertadores 2025?', 'Danilo', 'Giorgian de Arrascaeta', 'Pedro', 'Bruno Henrique'),
+      Q('¿En qué ciudad se jugó la final de la Libertadores 2025?', 'Lima', 'Montevideo', 'Buenos Aires', 'Río de Janeiro'),
+      Q('¿Quién era el DT del Flamengo campeón de la Libertadores 2025?', 'Filipe Luís', 'Abel Ferreira', 'Jorge Jesus', 'Tite'),
+      Q('¿Quién ganó la Copa Libertadores 2024?', 'Botafogo', 'Atlético Mineiro', 'River Plate', 'Flamengo'),
+      Q('¿Qué selección ganó la Euro 2024?', 'España', 'Inglaterra', 'Francia', 'Alemania'),
+      Q('¿Qué equipo ganó la Bundesliga 2023-24 sin perder ningún partido?', 'Bayer Leverkusen', 'Bayern Múnich', 'Borussia Dortmund', 'Stuttgart'),
+      Q('¿A qué club se fue Mbappé en 2024?', 'Real Madrid', 'Liverpool', 'Arsenal', 'Bayern Múnich'),
+      Q('¿Quién ganó el Trofeo Kopa (mejor sub-21) en 2024 y 2025?', 'Lamine Yamal', 'Pau Cubarsí', 'Jude Bellingham', 'Désiré Doué'),
+    ],
+  },
+  {
+    id: 'barca',
+    name: 'Barça',
+    emoji: '🔵🔴',
+    desc: 'Historia, títulos y cracks del FC Barcelona',
+    questions: [
+      Q('¿En qué año se fundó el FC Barcelona?', '1899', '1902', '1910', '1888'),
+      Q('¿Quién fundó el Barça?', 'Joan Gamper', 'Santiago Bernabéu', 'Josep Sunyol', 'Johan Cruyff'),
+      Q('¿Contra quién ganó el Barça su primera Copa de Europa, en Wembley 1992?', 'Sampdoria', 'Benfica', 'Juventus', 'Steaua Bucarest'),
+      Q('¿Quién hizo el gol de tiro libre en esa final del 92?', 'Ronald Koeman', 'Hristo Stoichkov', 'Michael Laudrup', 'Pep Guardiola'),
+      Q('¿Quién era el DT del "Dream Team" de principios de los 90?', 'Johan Cruyff', 'Bobby Robson', 'Louis van Gaal', 'Terry Venables'),
+      Q('¿Contra quién perdió el Barça la final de Copa de Europa de 1986 en Sevilla?', 'Steaua Bucarest', 'Benfica', 'PSV', 'Hamburgo'),
+      Q('¿Quién es el máximo goleador de la historia del Barça?', 'Lionel Messi', 'César Rodríguez', 'Luis Suárez', 'László Kubala'),
+      Q('¿Cuántos goles oficiales hizo Messi con el Barça?', '672', '645', '700', '715'),
+      Q('¿Quién es el jugador con más partidos en la historia del Barça?', 'Lionel Messi', 'Xavi Hernández', 'Andrés Iniesta', 'Sergio Busquets'),
+      Q('¿Cuántos años tenía Messi cuando llegó a Barcelona?', '13', '15', '11', '17'),
+      Q('¿A qué equipo le hizo Messi su primer gol oficial con el Barça, en 2005?', 'Albacete', 'Espanyol', 'Getafe', 'Racing de Santander'),
+      Q('¿Cuántos goles hizo Messi en el año 2012, récord mundial?', '91', '86', '79', '96'),
+      Q('¿Cuántos Balones de Oro ganó Messi mientras jugaba en el Barça?', '6', '7', '5', '8'),
+      Q('¿Qué DT ganó el sextete de 2009?', 'Pep Guardiola', 'Frank Rijkaard', 'Luis Enrique', 'Tito Vilanova'),
+      Q('¿Cuál de estos títulos NO fue parte del sextete de 2009?', 'Europa League', 'Mundial de Clubes', 'Supercopa de Europa', 'Copa del Rey'),
+      Q('¿Contra quién ganó el Barça las finales de Champions de 2009 y 2011?', 'Manchester United', 'Chelsea', 'Bayern Múnich', 'Inter'),
+      Q('¿En qué ciudad se jugó la final de Champions 2009?', 'Roma', 'Londres', 'Madrid', 'Berlín'),
+      Q('¿A quién le hizo Iniesta el "Iniestazo" en la semifinal de 2009?', 'Chelsea', 'Manchester United', 'Inter', 'Arsenal'),
+      Q('¿Contra quién ganó el Barça la final de Champions 2006 en París?', 'Arsenal', 'Milan', 'Liverpool', 'Chelsea'),
+      Q('¿Qué DT ganó la Champions 2006 con el Barça?', 'Frank Rijkaard', 'Pep Guardiola', 'Louis van Gaal', 'Johan Cruyff'),
+      Q('¿A quién le ganó el Barça la final de Champions 2015 en Berlín?', 'Juventus', 'Bayern Múnich', 'Manchester United', 'Arsenal'),
+      Q('¿Cuántas Champions / Copas de Europa tiene el Barça?', '5', '4', '6', '3'),
+      Q('¿Cómo le decían al tridente Messi-Suárez-Neymar?', 'MSN', 'BBC', 'MSG', 'La Triple M'),
+      Q('¿Por cuánto le ganó el Barça al PSG en la remontada de 2017?', '6-1', '4-0', '5-1', '6-2'),
+      Q('¿Quién metió el último gol de esa remontada?', 'Sergi Roberto', 'Neymar', 'Lionel Messi', 'Luis Suárez'),
+      Q('¿Por cuántos millones de euros se fue Neymar al PSG en 2017?', '222', '180', '150', '250'),
+      Q('¿Cómo se llama la cantera del Barça?', 'La Masia', 'La Fábrica', 'Lezama', 'Zubieta'),
+      Q('¿Cómo se llama el estadio del Barça?', 'Camp Nou', 'Mestalla', 'Sarrià', 'Riazor'),
+      Q('¿Dónde jugó de local el Barça mientras remodelaban el Camp Nou?', 'Estadio Olímpico de Montjuïc', 'RCDE Stadium (Cornellà)', 'Estadi Johan Cruyff', 'Sarrià'),
+      Q('¿Cuál es el lema del Barça?', 'Más que un club', 'El club de todos', 'Siempre adelante', 'Unidos venceremos'),
+      Q('¿De qué club llegó Ronaldinho al Barça en 2003?', 'PSG', 'Grêmio', 'Milan', 'Flamengo'),
+      Q('¿De qué club llegó Luis Suárez en 2014?', 'Liverpool', 'Ajax', 'Atlético de Madrid', 'Nacional'),
+      Q('¿A qué club se fue Luis Suárez en 2020?', 'Atlético de Madrid', 'Inter Miami', 'Juventus', 'Grêmio'),
+      Q('¿De qué club llegó Lewandowski en 2022?', 'Bayern Múnich', 'Borussia Dortmund', 'PSG', 'Chelsea'),
+      Q('¿A qué club se fue Messi cuando dejó el Barça en 2021?', 'PSG', 'Manchester City', 'Inter Miami', 'Juventus'),
+      Q('¿Qué brasileño del Barça ganó el Balón de Oro 1999?', 'Rivaldo', 'Ronaldo Nazário', 'Romário', 'Ronaldinho'),
+      Q('¿Qué búlgaro fue figura del Dream Team?', 'Hristo Stoichkov', 'Krasimir Balakov', 'Emil Kostadinov', 'Yordan Letchkov'),
+      Q('¿Qué arquero alemán llegó al Barça en 2014?', 'Marc-André ter Stegen', 'Manuel Neuer', 'Bernd Leno', 'Kevin Trapp'),
+      Q('¿En qué año debutó Lamine Yamal en el primer equipo?', '2023', '2022', '2024', '2021'),
+      Q('¿Qué número usa Lamine Yamal desde la temporada 2025-26?', '10', '19', '27', '11'),
+      Q('¿Qué canterano del Barça ganó el Golden Boy 2021?', 'Pedri', 'Gavi', 'Ansu Fati', 'Lamine Yamal'),
+      Q('¿En qué año el Barça le ganó 2-6 al Madrid en el Bernabéu?', '2009', '2010', '2008', '2011'),
+      Q('¿Por cuánto le ganó el Barça al Madrid de Mourinho en noviembre de 2010?', '5-0', '4-0', '6-2', '3-0'),
+      Q('¿Por cuánto le ganó el Barça al Madrid la final de la Supercopa de enero de 2025?', '5-2', '4-1', '3-2', '4-0'),
+      Q('¿Contra quién perdió el Barça 8-2 en la Champions 2020?', 'Bayern Múnich', 'Liverpool', 'PSG', 'Juventus'),
+      Q('¿Qué equipo le remontó un 3-0 al Barça con un 4-0 en Anfield en 2019?', 'Liverpool', 'Manchester City', 'Tottenham', 'Chelsea'),
+      Q('¿Qué equipo eliminó al Barça en 2018 dándole vuelta un 4-1 con un 3-0?', 'Roma', 'Juventus', 'Atlético de Madrid', 'Liverpool'),
+      Q('¿Qué DT argentino dirigió al Barça en la temporada 2013-14?', 'Gerardo "Tata" Martino', 'Marcelo Bielsa', 'Mauricio Pochettino', 'Diego Simeone'),
+      Q('¿Quién fue elegido presidente del Barça en 2021?', 'Joan Laporta', 'Josep Maria Bartomeu', 'Sandro Rosell', 'Víctor Font'),
+      Q('¿Qué DT ganó LaLiga 2024-25 con el Barça?', 'Hansi Flick', 'Xavi Hernández', 'Ronald Koeman', 'Ernesto Valverde'),
+    ],
+  },
+  {
+    id: 'madrid',
+    name: 'Real Madrid',
+    emoji: '⚪',
+    desc: 'Copas de Europa, Galácticos y finales épicas',
+    questions: [
+      Q('¿En qué año se fundó el Real Madrid?', '1902', '1899', '1910', '1920'),
+      Q('¿En qué año el club recibió el título de "Real"?', '1920', '1902', '1931', '1947'),
+      Q('¿Cómo se llamaba el estadio antes de llamarse Santiago Bernabéu?', 'Nuevo Chamartín', 'Metropolitano', 'Vicente Calderón', 'Las Corts'),
+      Q('¿Cuántas Copas de Europa seguidas ganó el Madrid de Di Stéfano entre 1956 y 1960?', '5', '3', '4', '6'),
+      Q('¿En qué país nació Alfredo Di Stéfano?', 'Argentina', 'España', 'Uruguay', 'Colombia'),
+      Q('¿De qué país era Ferenc Puskás?', 'Hungría', 'Austria', 'Polonia', 'Checoslovaquia'),
+      Q('¿Quién es el máximo goleador de la historia del Madrid?', 'Cristiano Ronaldo', 'Raúl', 'Alfredo Di Stéfano', 'Karim Benzema'),
+      Q('¿Cuántos goles oficiales hizo Cristiano con el Madrid?', '450', '438', '501', '389'),
+      Q('¿Quién es el jugador con más partidos en la historia del Madrid?', 'Raúl', 'Iker Casillas', 'Manolo Sanchis', 'Sergio Ramos'),
+      Q('¿Cuántas Champions tiene el Real Madrid?', '15', '14', '13', '16'),
+      Q('¿Quién hizo el gol de la Séptima en Ámsterdam 1998?', 'Predrag Mijatović', 'Raúl', 'Fernando Morientes', 'Davor Šuker'),
+      Q('¿Contra quién ganó el Madrid la final de la Séptima, en 1998?', 'Juventus', 'Borussia Dortmund', 'Bayern Múnich', 'Valencia'),
+      Q('¿Contra quién ganó el Madrid la final de Champions 2000 en París?', 'Valencia', 'Bayern Múnich', 'Manchester United', 'Barcelona'),
+      Q('¿Contra quién fue la volea de Zidane en la final de Glasgow 2002?', 'Bayer Leverkusen', 'Valencia', 'Bayern Múnich', 'Juventus'),
+      Q('¿Qué DT ganó las Champions de 2000 y 2002?', 'Vicente del Bosque', 'Fabio Capello', 'John Toshack', 'Jupp Heynckes'),
+      Q('¿Contra quién ganó el Madrid "La Décima" en 2014?', 'Atlético de Madrid', 'Juventus', 'Liverpool', 'Borussia Dortmund'),
+      Q('¿En qué ciudad se jugó la final de La Décima?', 'Lisboa', 'Madrid', 'Milán', 'Kiev'),
+      Q('¿Quién empató la final de 2014 en el minuto 93?', 'Sergio Ramos', 'Gareth Bale', 'Cristiano Ronaldo', 'Raphaël Varane'),
+      Q('¿Qué arquero y capitán levantó La Décima?', 'Iker Casillas', 'Keylor Navas', 'Diego López', 'Thibaut Courtois'),
+      Q('¿Qué DT ganó tres Champions seguidas con el Madrid (2016, 2017, 2018)?', 'Zinedine Zidane', 'Carlo Ancelotti', 'José Mourinho', 'Vicente del Bosque'),
+      Q('¿Contra quién ganó el Madrid la final de Champions 2016 en Milán?', 'Atlético de Madrid', 'Juventus', 'Bayern Múnich', 'Manchester City'),
+      Q('¿Quién pateó el penal decisivo en la final de 2016?', 'Cristiano Ronaldo', 'Sergio Ramos', 'Gareth Bale', 'Marcelo'),
+      Q('¿Contra quién ganó el Madrid 4-1 la final de Champions 2017 en Cardiff?', 'Juventus', 'Atlético de Madrid', 'Liverpool', 'Bayern Múnich'),
+      Q('¿Contra quién metió Bale la chilena en la final de 2018?', 'Liverpool', 'Juventus', 'Atlético de Madrid', 'PSG'),
+      Q('¿Quién hizo el hat-trick en la remontada contra el PSG en la Champions 2022?', 'Karim Benzema', 'Vinícius Jr.', 'Luka Modrić', 'Rodrygo'),
+      Q('¿Quién hizo dos goles en dos minutos para remontarle al City en la semifinal de 2022?', 'Rodrygo', 'Karim Benzema', 'Marco Asensio', 'Federico Valverde'),
+      Q('¿Quién hizo el gol de la final de Champions 2022 contra el Liverpool?', 'Vinícius Jr.', 'Karim Benzema', 'Federico Valverde', 'Rodrygo'),
+      Q('¿Qué arquero fue figura en esa final de 2022?', 'Thibaut Courtois', 'Keylor Navas', 'Andriy Lunin', 'Iker Casillas'),
+      Q('¿A quién le ganó el Madrid la final de Champions 2024 en Wembley?', 'Borussia Dortmund', 'Bayern Múnich', 'Inter', 'Manchester City'),
+      Q('¿Quién abrió el marcador de cabeza en la final de 2024?', 'Dani Carvajal', 'Nacho', 'Jude Bellingham', 'Antonio Rüdiger'),
+      Q('¿A quién le ganó el Madrid la final de la Copa Intercontinental 2024?', 'Pachuca', 'Al Ahly', 'Botafogo', 'Monterrey'),
+      Q('¿Cuántas Ligas tiene el Madrid después de la temporada 2025-26?', '36', '35', '34', '37'),
+      Q('¿Qué presidente armó los "Galácticos"?', 'Florentino Pérez', 'Ramón Calderón', 'Lorenzo Sanz', 'Santiago Bernabéu'),
+      Q('¿De qué club llegó Figo al Madrid en 2000?', 'Barcelona', 'Sporting de Lisboa', 'Inter', 'Benfica'),
+      Q('¿De qué club llegó Zidane al Madrid en 2001?', 'Juventus', 'Girondins de Burdeos', 'Marsella', 'Milan'),
+      Q('¿De qué club llegó Ronaldo Nazário al Madrid en 2002?', 'Inter', 'Barcelona', 'PSV', 'Milan'),
+      Q('¿De qué club llegó Cristiano Ronaldo en 2009?', 'Manchester United', 'Sporting de Lisboa', 'Chelsea', 'Juventus'),
+      Q('¿A qué club se fue Cristiano cuando dejó el Madrid en 2018?', 'Juventus', 'Manchester United', 'PSG', 'Al Nassr'),
+      Q('¿Cuántos Balones de Oro ganó Cristiano mientras jugaba en el Madrid?', '4', '5', '3', '2'),
+      Q('¿De qué club llegó Luka Modrić en 2012?', 'Tottenham', 'Dinamo Zagreb', 'Inter', 'Liverpool'),
+      Q('¿De qué club llegó Vinícius al Madrid?', 'Flamengo', 'Santos', 'Fluminense', 'Palmeiras'),
+      Q('¿De qué club llegó Rodrygo al Madrid?', 'Santos', 'Flamengo', 'São Paulo', 'Grêmio'),
+      Q('¿De qué club llegó Courtois al Madrid en 2018?', 'Chelsea', 'Atlético de Madrid', 'Genk', 'Liverpool'),
+      Q('¿De qué club llegó Jude Bellingham al Madrid en 2023?', 'Borussia Dortmund', 'Birmingham City', 'Bayern Múnich', 'Liverpool'),
+      Q('¿Qué número usó Mbappé en su primera temporada en el Madrid?', '9', '10', '7', '11'),
+      Q('Hasta 2026, ¿quién fue el último jugador del Madrid en ganar el Balón de Oro?', 'Karim Benzema', 'Vinícius Jr.', 'Luka Modrić', 'Jude Bellingham'),
+      Q('¿Quién es el DT con más títulos en la historia del Madrid?', 'Carlo Ancelotti', 'Miguel Muñoz', 'Zinedine Zidane', 'Vicente del Bosque'),
+      Q('¿Quién reemplazó a Ancelotti como DT del Madrid a mitad de 2025?', 'Xabi Alonso', 'Raúl', 'Zinedine Zidane', 'Mauricio Pochettino'),
+      Q('¿Cómo se llama la cantera del Madrid?', 'La Fábrica', 'La Masia', 'Lezama', 'Paterna'),
+      Q('¿Cómo le decían al tridente Bale-Benzema-Cristiano?', 'BBC', 'MSN', 'BCB', 'Los Tres Tenores'),
+    ],
+  },
+  {
+    id: 'balondeoro',
+    name: 'Balones de Oro',
+    emoji: '🏆',
+    desc: 'Ganadores, récords y rarezas del premio',
+    questions: [
+      Q('¿Cuántos Balones de Oro ganó Messi?', '8', '7', '6', '9'),
+      Q('¿En qué año ganó Messi su primer Balón de Oro?', '2009', '2008', '2010', '2007'),
+      Q('¿En qué año ganó Messi su último Balón de Oro?', '2023', '2021', '2022', '2019'),
+      Q('¿En qué club jugaba Messi cuando recibió el Balón de Oro 2021?', 'PSG', 'Barcelona', 'Inter Miami', 'Manchester City'),
+      Q('¿Cuántos Balones de Oro ganó Cristiano Ronaldo?', '5', '4', '6', '7'),
+      Q('¿En qué año ganó Cristiano su primer Balón de Oro?', '2008', '2007', '2013', '2009'),
+      Q('¿En qué club jugaba Cristiano cuando ganó su primer Balón de Oro?', 'Manchester United', 'Real Madrid', 'Sporting de Lisboa', 'Juventus'),
+      Q('¿Cuántos Balones de Oro seguidos se repartieron Messi y Cristiano entre 2008 y 2017?', '10', '8', '9', '12'),
+      Q('¿Quién cortó la racha Messi-Cristiano en 2018?', 'Luka Modrić', 'Antoine Griezmann', 'Mohamed Salah', 'Kylian Mbappé'),
+      Q('¿Quién fue el último en ganarlo antes de la era Messi-Cristiano, en 2007?', 'Kaká', 'Ronaldinho', 'Fabio Cannavaro', 'Thierry Henry'),
+      Q('¿Quién ganó el primer Balón de Oro, en 1956?', 'Stanley Matthews', 'Alfredo Di Stéfano', 'Raymond Kopa', 'Ferenc Puskás'),
+      Q('¿Qué revista creó el Balón de Oro?', 'France Football', 'Marca', 'Kicker', 'World Soccer'),
+      Q('¿Cuál es el único arquero que ganó el Balón de Oro?', 'Lev Yashin', 'Gianluigi Buffon', 'Manuel Neuer', 'Iker Casillas'),
+      Q('¿En qué año no se entregó el Balón de Oro por la pandemia?', '2020', '2021', '2019', '2022'),
+      Q('¿Quién es el único africano que ganó el Balón de Oro?', 'George Weah', 'Didier Drogba', "Samuel Eto'o", 'Mohamed Salah'),
+      Q('¿Desde qué año pueden ganarlo jugadores no europeos?', '1995', '1990', '2000', '2007'),
+      Q('¿Cuántos Balones de Oro ganó Johan Cruyff?', '3', '2', '1', '4'),
+      Q('¿Cuántos Balones de Oro ganó Marco van Basten?', '3', '2', '1', '4'),
+      Q('¿Cuántos Balones de Oro ganó Alfredo Di Stéfano?', '2', '1', '3', '4'),
+      Q('¿Cuántos Balones de Oro ganó Franz Beckenbauer?', '2', '1', '3', '0'),
+      Q('¿Quién ganó tres Balones de Oro seguidos entre 1983 y 1985?', 'Michel Platini', 'Johan Cruyff', 'Marco van Basten', 'Franz Beckenbauer'),
+      Q('¿Quién ganó el Balón de Oro 1986 jugando en la Unión Soviética?', 'Igor Belanov', 'Oleg Blokhin', 'Rinat Dasáyev', 'Oleksandr Zavarov'),
+      Q('¿Quién ganó el Balón de Oro 1987?', 'Ruud Gullit', 'Marco van Basten', 'Diego Maradona', 'Emilio Butragueño'),
+      Q('¿Quién ganó el Balón de Oro 1990?', 'Lothar Matthäus', 'Salvatore Schillaci', 'Andreas Brehme', 'Diego Maradona'),
+      Q('¿Quién ganó el Balón de Oro 1991?', 'Jean-Pierre Papin', 'Dejan Savićević', 'Lothar Matthäus', 'Gary Lineker'),
+      Q('¿Quién ganó el Balón de Oro 1993?', 'Roberto Baggio', 'Dennis Bergkamp', 'Eric Cantona', 'Romário'),
+      Q('¿Quién ganó el Balón de Oro 1994?', 'Hristo Stoichkov', 'Roberto Baggio', 'Romário', 'Paolo Maldini'),
+      Q('¿Quién ganó el Balón de Oro 1996?', 'Matthias Sammer', 'Ronaldo Nazário', 'Alan Shearer', 'Jürgen Klinsmann'),
+      Q('¿Quién ganó el Balón de Oro 1998?', 'Zinedine Zidane', 'Davor Šuker', 'Ronaldo Nazário', 'Michael Owen'),
+      Q('¿Quién ganó el Balón de Oro 2000?', 'Luís Figo', 'Zinedine Zidane', 'Andriy Shevchenko', 'Rivaldo'),
+      Q('¿Quién ganó el Balón de Oro 2001?', 'Michael Owen', 'Raúl', 'Oliver Kahn', 'David Beckham'),
+      Q('¿Quién ganó el Balón de Oro 2002?', 'Ronaldo Nazário', 'Roberto Carlos', 'Oliver Kahn', 'Zinedine Zidane'),
+      Q('¿Quién ganó el Balón de Oro 2003?', 'Pavel Nedvěd', 'Thierry Henry', 'Paolo Maldini', 'Andriy Shevchenko'),
+      Q('¿Quién ganó el Balón de Oro 2004?', 'Andriy Shevchenko', 'Deco', 'Ronaldinho', 'Thierry Henry'),
+      Q('¿Quién ganó el Balón de Oro 2005?', 'Ronaldinho', 'Frank Lampard', 'Steven Gerrard', 'Thierry Henry'),
+      Q('¿Qué defensor italiano ganó el Balón de Oro 2006?', 'Fabio Cannavaro', 'Paolo Maldini', 'Alessandro Nesta', 'Gianluca Zambrotta'),
+      Q('¿En qué año ganó Benzema el Balón de Oro?', '2022', '2021', '2023', '2019'),
+      Q('¿Quién ganó el Balón de Oro 2024?', 'Rodri', 'Vinícius Jr.', 'Jude Bellingham', 'Dani Carvajal'),
+      Q('¿En qué club jugaba Rodri cuando ganó el Balón de Oro?', 'Manchester City', 'Atlético de Madrid', 'Villarreal', 'Real Madrid'),
+      Q('¿Quién quedó segundo en el Balón de Oro 2024?', 'Vinícius Jr.', 'Jude Bellingham', 'Kylian Mbappé', 'Lamine Yamal'),
+      Q('¿En qué club jugaba Dembélé cuando ganó el Balón de Oro 2025?', 'PSG', 'Barcelona', 'Borussia Dortmund', 'Real Madrid'),
+      Q('¿Quién quedó segundo en el Balón de Oro 2025?', 'Lamine Yamal', 'Vitinha', 'Mohamed Salah', 'Raphinha'),
+      Q('¿En qué club jugaba Harry Kane cuando ganó el Balón de Oro 2026?', 'Bayern Múnich', 'Tottenham', 'Manchester City', 'Arsenal'),
+      Q('Antes de Kane en 2026, ¿quién había sido el último inglés en ganar el Balón de Oro?', 'Michael Owen', 'David Beckham', 'Kevin Keegan', 'Steven Gerrard'),
+      Q('¿Quién le entregó el Balón de Oro 2026 a Harry Kane?', 'Ronaldo Nazário', 'Zinedine Zidane', 'Lionel Messi', 'Michael Owen'),
+      Q('¿Quién ganó el primer Balón de Oro femenino, en 2018?', 'Ada Hegerberg', 'Megan Rapinoe', 'Alexia Putellas', 'Marta'),
+      Q('¿Cuántos Balones de Oro seguidos ganó Aitana Bonmatí entre 2023 y 2025?', '3', '2', '4', '1'),
+      Q('¿Quién ganó el Balón de Oro femenino 2026?', 'Alexia Putellas', 'Aitana Bonmatí', 'Sam Kerr', 'Ada Hegerberg'),
+      Q('¿Qué premio se entrega desde 2019 al mejor arquero en la gala del Balón de Oro?', 'Trofeo Yashin', 'Trofeo Zamora', 'Guante de Oro', 'Trofeo Kahn'),
+      Q('¿Quién ganó el primer Trofeo Yashin, en 2019?', 'Alisson', 'Marc-André ter Stegen', 'Thibaut Courtois', 'Manuel Neuer'),
+    ],
+  },
+  {
+    id: 'mundiales',
+    name: 'Mundiales',
+    emoji: '🌍',
+    desc: 'Finales, goles y récords de la Copa del Mundo',
+    questions: [
+      Q('¿Qué selección ganó más Mundiales?', 'Brasil', 'Alemania', 'Italia', 'Argentina'),
+      Q('¿Cuántos Mundiales ganó Alemania?', '4', '3', '5', '2'),
+      Q('¿Cuántos Mundiales ganó Italia?', '4', '3', '2', '5'),
+      Q('¿Cuántos Mundiales ganó Francia?', '2', '1', '3', '4'),
+      Q('¿Cuántos Mundiales ganó Uruguay?', '2', '1', '3', '4'),
+      Q('¿Cuántos Mundiales tiene Argentina?', '3', '2', '4', '5'),
+      Q('¿Cuántos Mundiales tiene España después de 2026?', '2', '1', '3', '0'),
+      Q('¿Qué tres países organizaron el Mundial 2026?', 'EE.UU., México y Canadá', 'EE.UU., México y Costa Rica', 'Canadá, EE.UU. y Cuba', 'México, Guatemala y EE.UU.'),
+      Q('¿En qué estadio fue el partido inaugural del Mundial 2026?', 'Estadio Azteca', 'MetLife Stadium', 'SoFi Stadium', 'BMO Field'),
+      Q('¿Qué estadio fue el primero en recibir partidos de tres Mundiales distintos?', 'Estadio Azteca', 'Maracaná', 'Wembley', 'Estadio Centenario'),
+      Q('¿Qué países organizan el Mundial 2030 (sin contar los partidos en Sudamérica)?', 'España, Portugal y Marruecos', 'España, Francia y Portugal', 'Marruecos, Egipto y Túnez', 'Italia, España y Portugal'),
+      Q('¿Qué país organiza el Mundial 2034?', 'Arabia Saudita', 'Australia', 'China', 'Emiratos Árabes'),
+      Q('¿Qué país organizó el Mundial 2022?', 'Qatar', 'Arabia Saudita', 'Emiratos Árabes', 'Rusia'),
+      Q('¿Qué Mundial fue el primero en jugarse en noviembre y diciembre?', 'Qatar 2022', 'Sudáfrica 2010', 'Corea-Japón 2002', 'Rusia 2018'),
+      Q('¿Qué país organizó el Mundial 2018?', 'Rusia', 'Alemania', 'Brasil', 'Francia'),
+      Q('¿Qué país organizó el Mundial 2006?', 'Alemania', 'Francia', 'Italia', 'Inglaterra'),
+      Q('¿Qué país organizó el Mundial 1998?', 'Francia', 'Italia', 'España', 'Inglaterra'),
+      Q('¿Qué país organizó el Mundial 1994?', 'Estados Unidos', 'México', 'Brasil', 'Canadá'),
+      Q('¿Dónde se jugó el primer Mundial en África?', 'Sudáfrica', 'Egipto', 'Marruecos', 'Nigeria'),
+      Q('¿En qué Mundial se usó el VAR por primera vez?', 'Rusia 2018', 'Brasil 2014', 'Qatar 2022', 'Sudáfrica 2010'),
+      Q('¿Cómo se llamaba la pelota del Mundial 2010?', 'Jabulani', 'Brazuca', 'Telstar', 'Al Rihla'),
+      Q('¿Cómo se llamaba la pelota del Mundial 2022?', 'Al Rihla', 'Jabulani', 'Brazuca', 'Teamgeist'),
+      Q('¿Qué instrumento sonó todo el Mundial 2010?', 'La vuvuzela', 'El bombo', 'La corneta', 'El silbato'),
+      Q('¿Qué animal "adivinaba" los resultados en el Mundial 2010?', 'Un pulpo', 'Un gato', 'Un loro', 'Un elefante'),
+      Q('¿Quién hizo el gol de Alemania en la final de 2014?', 'Mario Götze', 'Thomas Müller', 'Toni Kroos', 'Miroslav Klose'),
+      Q('¿Cómo terminó el Brasil-Alemania de la semi de 2014?', '1-7', '0-5', '1-5', '2-7'),
+      Q('¿Qué selección ganó el Mundial de Brasil 2014?', 'Alemania', 'Argentina', 'Holanda', 'Brasil'),
+      Q('¿Quién fue el goleador del Mundial 2014?', 'James Rodríguez', 'Thomas Müller', 'Lionel Messi', 'Neymar'),
+      Q('¿Quién hizo el gol de España en la final de 2010?', 'Andrés Iniesta', 'David Villa', 'Xavi Hernández', 'Fernando Torres'),
+      Q('¿Contra quién jugó España la final de 2010?', 'Holanda', 'Alemania', 'Uruguay', 'Brasil'),
+      Q('¿Quién ganó la Bota de Oro del Mundial 2010?', 'Thomas Müller', 'David Villa', 'Wesley Sneijder', 'Diego Forlán'),
+      Q('¿Contra quién ganó Francia la final de 2018?', 'Croacia', 'Bélgica', 'Inglaterra', 'Argentina'),
+      Q('¿Cómo terminó la final del Mundial 2018?', '4-2', '2-0', '3-1', '2-1'),
+      Q('¿Quién fue el goleador del Mundial 2018?', 'Harry Kane', 'Kylian Mbappé', 'Antoine Griezmann', 'Romelu Lukaku'),
+      Q('¿Quién fue elegido mejor jugador del Mundial 2018?', 'Luka Modrić', 'Kylian Mbappé', 'Eden Hazard', 'Antoine Griezmann'),
+      Q('¿Qué selección eliminó a Brasil en cuartos de Rusia 2018?', 'Bélgica', 'Francia', 'Croacia', 'Uruguay'),
+      Q('¿Quién ganó el Mundial 2006?', 'Italia', 'Francia', 'Alemania', 'Brasil'),
+      Q('¿Quién fue el goleador del Mundial 2006?', 'Miroslav Klose', 'Thierry Henry', 'Hernán Crespo', 'Ronaldo Nazário'),
+      Q('¿Quién fue el goleador del Mundial 1998?', 'Davor Šuker', 'Ronaldo Nazário', 'Gabriel Batistuta', 'Christian Vieri'),
+      Q('¿En qué año ganó Inglaterra su único Mundial?', '1966', '1970', '1990', '1958'),
+      Q('¿Quién fue el primero en hacer un hat-trick en una final del Mundial?', 'Geoff Hurst', 'Pelé', 'Kylian Mbappé', 'Gerd Müller'),
+      Q('¿Quién hizo el gol más rápido de la historia de los Mundiales (11 segundos, en 2002)?', 'Hakan Şükür', 'Clint Dempsey', 'Bryan Robson', 'Václav Mašek'),
+      Q('¿Qué selección le hizo 10 goles a El Salvador en el Mundial 82?', 'Hungría', 'Brasil', 'Alemania Federal', 'Italia'),
+      Q('¿Qué jugador tiene más partidos jugados en Mundiales?', 'Lionel Messi', 'Lothar Matthäus', 'Miroslav Klose', 'Cristiano Ronaldo'),
+      Q('¿Qué selección africana llegó a semifinales en Qatar 2022?', 'Marruecos', 'Senegal', 'Camerún', 'Ghana'),
+      Q('¿Qué selección eliminó a España por penales en Qatar 2022?', 'Marruecos', 'Japón', 'Croacia', 'Portugal'),
+      Q('¿Qué selección eliminó a Brasil en cuartos de Qatar 2022?', 'Croacia', 'Argentina', 'Francia', 'Marruecos'),
+      Q('¿Qué selección salió tercera en Qatar 2022?', 'Croacia', 'Marruecos', 'Francia', 'Inglaterra'),
+      Q('¿Qué selección le ganó 2-1 a Argentina en el debut de Qatar 2022?', 'Arabia Saudita', 'México', 'Polonia', 'Japón'),
+      Q('¿Qué selección ganó el Mundial femenino 2023?', 'España', 'Inglaterra', 'Estados Unidos', 'Suecia'),
+    ],
+  },
+  {
+    id: 'argentina',
+    name: 'Selección Argentina',
+    emoji: '🇦🇷',
+    desc: 'Del 78 a la final del 2026',
+    questions: [
+      Q('¿Quién era el DT de Argentina en el Mundial 78?', 'César Luis Menotti', 'Carlos Bilardo', 'Alfio Basile', 'Marcelo Bielsa'),
+      Q('¿Quién era el capitán de Argentina en el 78?', 'Daniel Passarella', 'Mario Kempes', 'Ubaldo Fillol', 'Osvaldo Ardiles'),
+      Q('¿Quién era el arquero titular en el 78?', 'Ubaldo Fillol', 'Héctor Baley', 'Nery Pumpido', 'Hugo Gatti'),
+      Q('¿Contra quién jugó Argentina la final del 78?', 'Holanda', 'Brasil', 'Italia', 'Polonia'),
+      Q('¿Cómo terminó la final del 78?', '3-1', '2-1', '1-0', '2-0'),
+      Q('¿En qué estadio se jugó la final del Mundial 78?', 'El Monumental', 'La Bombonera', 'El Gigante de Arroyito', 'El Cilindro'),
+      Q('¿Quién era el DT de Argentina en México 86?', 'Carlos Bilardo', 'César Luis Menotti', 'Alfio Basile', 'Daniel Passarella'),
+      Q('¿Quién era el arquero titular en el 86?', 'Nery Pumpido', 'Ubaldo Fillol', 'Sergio Goycochea', 'Luis Islas'),
+      Q('¿Cuántos goles hizo Maradona en México 86?', '5', '4', '6', '7'),
+      Q('¿Contra quién jugó Argentina la final de México 86?', 'Alemania Federal', 'Italia', 'Bélgica', 'Holanda'),
+      Q('¿Quién hizo el 3-2 en la final del 86?', 'Jorge Burruchaga', 'Diego Maradona', 'Jorge Valdano', 'José Luis Brown'),
+      Q('¿Qué arquero atajó penales clave en Italia 90?', 'Sergio Goycochea', 'Nery Pumpido', 'Ubaldo Fillol', 'Germán Burgos'),
+      Q('¿Contra quién perdió Argentina la final de Italia 90?', 'Alemania Federal', 'Italia', 'Camerún', 'Inglaterra'),
+      Q('¿Qué Copas América ganó Argentina con Basile como DT?', '1991 y 1993', '1987 y 1989', '1993 y 1995', '1997 y 1999'),
+      Q('¿Quién era el DT de Argentina en el Mundial 2002?', 'Marcelo Bielsa', 'José Pékerman', 'Daniel Passarella', 'Alfio Basile'),
+      Q('En lo que va del siglo, ¿en qué Mundial quedó afuera Argentina en primera ronda?', '2002', '1998', '2006', '2010'),
+      Q('¿Quién hizo el gol de los 24 pases contra Serbia y Montenegro en 2006?', 'Esteban Cambiasso', 'Juan Román Riquelme', 'Hernán Crespo', 'Maxi Rodríguez'),
+      Q('¿Contra quién quedó eliminada Argentina por penales en 2006?', 'Alemania', 'Italia', 'Inglaterra', 'Holanda'),
+      Q('¿Quién era el DT de Argentina en Sudáfrica 2010?', 'Diego Maradona', 'Alfio Basile', 'Sergio Batista', 'José Pékerman'),
+      Q('¿Por cuánto perdió Argentina con Alemania en 2010?', '4-0', '3-0', '2-0', '4-1'),
+      Q('¿Quién era el DT de Argentina en Brasil 2014?', 'Alejandro Sabella', 'Gerardo Martino', 'Jorge Sampaoli', 'Sergio Batista'),
+      Q('¿Contra quién perdió Argentina la final del Mundial 2014?', 'Alemania', 'Holanda', 'Brasil', 'Bélgica'),
+      Q('¿Contra quién perdió Argentina las finales de Copa América 2015 y 2016?', 'Chile', 'Brasil', 'Uruguay', 'Colombia'),
+      Q('¿Quién era el DT de Argentina en Rusia 2018?', 'Jorge Sampaoli', 'Lionel Scaloni', 'Gerardo Martino', 'Edgardo Bauza'),
+      Q('¿Contra quién quedó eliminada Argentina en Rusia 2018?', 'Francia', 'Croacia', 'Bélgica', 'Uruguay'),
+      Q('¿En qué año asumió Scaloni (primero como interino)?', '2018', '2016', '2019', '2020'),
+      Q('¿Quién hizo el gol en la final de la Copa América 2021 en el Maracaná?', 'Ángel Di María', 'Lionel Messi', 'Lautaro Martínez', 'Rodrigo De Paul'),
+      Q('¿Quién le dio el pase a Di María en esa final de 2021?', 'Rodrigo De Paul', 'Lionel Messi', 'Giovani Lo Celso', 'Leandro Paredes'),
+      Q('¿A quién le ganó Argentina la Finalissima 2022 en Wembley?', 'Italia', 'España', 'Inglaterra', 'Francia'),
+      Q('¿Quién hizo el segundo gol contra México en Qatar 2022?', 'Enzo Fernández', 'Alexis Mac Allister', 'Julián Álvarez', 'Rodrigo De Paul'),
+      Q('¿Contra quién fue la "batalla de Lusail" en cuartos de Qatar 2022?', 'Países Bajos', 'Croacia', 'Australia', 'Polonia'),
+      Q('¿A quién le dijo Messi "¿qué mirás, bobo?"', 'Wout Weghorst', 'Virgil van Dijk', 'Memphis Depay', 'Frenkie de Jong'),
+      Q('¿Contra quién jugó Argentina la semifinal de Qatar 2022?', 'Croacia', 'Marruecos', 'Países Bajos', 'Francia'),
+      Q('¿Cómo terminó la final de Qatar 2022 en los 120 minutos?', '3-3', '2-2', '1-1', '3-2'),
+      Q('¿Quién hizo el 2-0 en la final de Qatar 2022?', 'Ángel Di María', 'Lionel Messi', 'Julián Álvarez', 'Alexis Mac Allister'),
+      Q('¿Quién le hizo tres goles a Argentina en la final de 2022?', 'Kylian Mbappé', 'Antoine Griezmann', 'Olivier Giroud', 'Ousmane Dembélé'),
+      Q('¿Quién le tapó la última a Kolo Muani en el alargue de la final de 2022?', 'Emiliano "Dibu" Martínez', 'Franco Armani', 'Gerónimo Rulli', 'Sergio Romero'),
+      Q('¿Quién pateó el penal que le dio el Mundial 2022 a Argentina?', 'Gonzalo Montiel', 'Leandro Paredes', 'Lautaro Martínez', 'Paulo Dybala'),
+      Q('¿En qué país se jugó la Copa América 2024?', 'Estados Unidos', 'Brasil', 'Ecuador', 'México'),
+      Q('¿Contra quién jugó Argentina la final de la Copa América 2024?', 'Colombia', 'Uruguay', 'Canadá', 'Brasil'),
+      Q('¿Quién hizo el gol de Argentina en la final de la Copa América 2024?', 'Lautaro Martínez', 'Lionel Messi', 'Julián Álvarez', 'Ángel Di María'),
+      Q('¿Cuántas Copas América tiene Argentina después de la de 2024?', '16', '15', '14', '17'),
+      Q('¿Contra quién perdió Argentina la final del Mundial 2026?', 'España', 'Francia', 'Inglaterra', 'Brasil'),
+      Q('¿Cuántos goles hizo Messi en el Mundial 2026?', '8', '6', '10', '5'),
+      Q('Contando 2026, ¿cuántos Mundiales jugó Messi?', '6', '5', '4', '7'),
+      Q('¿Quién es el máximo goleador de la historia de la Selección?', 'Lionel Messi', 'Gabriel Batistuta', 'Sergio Agüero', 'Hernán Crespo'),
+      Q('¿Quién era el máximo goleador de la Selección antes que Messi?', 'Gabriel Batistuta', 'Diego Maradona', 'Hernán Crespo', 'Sergio Agüero'),
+      Q('¿Cuántos Mundiales Sub-20 ganó Argentina?', '6', '5', '4', '7'),
+      Q('¿En qué Juegos Olímpicos ganó Argentina su primer oro en fútbol?', 'Atenas 2004', 'Beijing 2008', 'Atlanta 1996', 'Sídney 2000'),
+      Q('¿Quién fue el goleador de Argentina en esos Juegos de 2004?', 'Carlos Tevez', 'Javier Saviola', 'Andrés D\'Alessandro', 'Lucho González'),
+    ],
+  },
+];
+
+// sirve para el servidor (Node) y para el navegador
+if (typeof module !== 'undefined') module.exports = FUTQUIZ_QUIZZES;
+else window.FUTQUIZ_QUIZZES = FUTQUIZ_QUIZZES;
+
+</script>
+  <script>
+/* FutQuiz — cliente */
+// Si la página la sirve el propio servidor (npm start) usa la misma dirección.
+// Si la abrís con doble clic o con Live Server, busca el servidor en localhost:3000.
+const SERVED_BY_NODE = location.protocol.startsWith('http') && !['5500', '5501', '5173', '8080'].includes(location.port);
+const SERVER = SERVED_BY_NODE ? '' : 'http://localhost:3000';
+const WS_URL = SERVED_BY_NODE ? (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws' : 'ws://localhost:3000/ws';
+const SHARE_BASE = SERVED_BY_NODE ? location.origin + '/' : location.href.split('#')[0];
+let serverUp = false;
+const $app = document.getElementById('app');
+const $name = document.getElementById('nameInput');
+
+// ---------- helpers ----------
+function h(tag, attrs = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'value') el.value = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of kids.flat()) {
+    if (kid == null || kid === false) continue;
+    el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  }
+  return el;
+}
+const mount = (...nodes) => { $app.replaceChildren(...nodes.filter(Boolean)); };
+let toastTimer;
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (t.hidden = true), 2800);
+}
+const api = async (url, opts) => {
+  let r;
+  try { r = await fetch(SERVER + url, opts); }
+  catch { return localApi(url, opts); } // sin servidor: modo local
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error || 'Error');
+  return data;
+};
+
+// ---------- modo sin servidor (solo y crear quiz, guardado en este navegador) ----------
+const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const localCustom = () => { try { return JSON.parse(localStorage.getItem('fq_custom') || '[]'); } catch { return []; } };
+function localApi(url, opts) {
+  const builtin = window.FUTQUIZ_QUIZZES || [];
+  if (url === '/api/categories') return {
+    builtin: builtin.map(({ id, name, emoji, desc, questions }) => ({ id, name, emoji, desc, count: questions.length })),
+    custom: localCustom().reverse().map(({ id, name, emoji, desc, author, questions }) => ({ id: 'custom:' + id, name, emoji, desc, author: author + ' · guardado en este navegador', count: questions.length })),
+  };
+  if (url.startsWith('/api/quiz/')) {
+    const id = decodeURIComponent(url.slice(10).split('?')[0]);
+    let pool, name;
+    if (id === 'mix') { pool = builtin.flatMap((c) => c.questions); name = 'Mezcla'; }
+    else if (id.startsWith('custom:')) { const c = localCustom().find((c) => c.id === id.slice(7)); pool = c?.questions; name = c?.name; }
+    else { const c = builtin.find((c) => c.id === id); pool = c?.questions; name = c?.name; }
+    if (!pool) throw new Error('No existe ese quiz');
+    const n = Number(new URLSearchParams(url.split('?')[1] || '').get('n')) || 10;
+    return { name, questions: shuffle(pool).slice(0, n).map((q) => { const options = shuffle([q.ok, ...q.bad]); return { q: q.q, options, answer: options.indexOf(q.ok) }; }) };
+  }
+  if (url === '/api/custom') {
+    const b = JSON.parse(opts.body);
+    if (!b.name.trim()) throw new Error('Ponele un nombre al quiz');
+    const questions = b.questions.map((q) => ({ q: q.q.trim(), ok: q.ok.trim(), bad: q.bad.map((x) => x.trim()).filter(Boolean) }));
+    if (questions.length < 3) throw new Error('El quiz necesita al menos 3 preguntas');
+    const bad = questions.findIndex((q) => !q.q || !q.ok || q.bad.length < 3);
+    if (bad !== -1) throw new Error(`La pregunta ${bad + 1} está incompleta`);
+    const quiz = { id: Math.random().toString(36).slice(2, 8), name: b.name.trim(), emoji: b.emoji || '⚽', desc: b.desc, author: b.author, questions };
+    localStorage.setItem('fq_custom', JSON.stringify([...localCustom(), quiz]));
+    return { id: 'custom:' + quiz.id };
+  }
+  throw new Error('Necesitás el servidor prendido (npm start)');
+}
+const hearts = (n, max) => '❤️'.repeat(Math.max(0, n)) + '🖤'.repeat(Math.max(0, max - n));
+
+// ---------- nombre ----------
+$name.value = localStorage.getItem('fq_name') || '';
+const myName = () => $name.value.trim() || 'Jugador';
+let nameDebounce;
+$name.addEventListener('input', () => {
+  localStorage.setItem('fq_name', $name.value.trim());
+  clearTimeout(nameDebounce);
+  nameDebounce = setTimeout(sayHello, 400);
+});
+
+// ---------- socket ----------
+// WebSocket nativo con reconexión automática
+const socket = (() => {
+  const handlers = {};
+  let ws = null, retry = 0;
+  const connect = () => {
+    ws = new WebSocket(WS_URL);
+    ws.onopen = () => { retry = 0; serverUp = true; handlers.connect && handlers.connect(); if (route().name === 'online') renderLobby(); };
+    ws.onmessage = (ev) => {
+      let msg;
+      try { msg = JSON.parse(ev.data); } catch { return; }
+      handlers[msg.e] && handlers[msg.e](msg.d);
+    };
+    ws.onclose = () => {
+      retry++;
+      if (serverUp && retry === 2) toast('Se cortó la conexión, reconectando…');
+      if (retry === 1) { serverUp = false; if (route().name === 'online') renderLobby(); }
+      setTimeout(connect, Math.min(5000, 500 * retry));
+    };
+  };
+  setTimeout(connect, 0);
+  return {
+    on: (e, fn) => (handlers[e] = fn),
+    emit: (e, d) => ws && ws.readyState === 1 && ws.send(JSON.stringify({ e, d })),
+  };
+})();
+let token = localStorage.getItem('fq_token') || '';
+let online = null; // último estado de la partida
+let clockOffset = 0;
+let queued = null;
+
+function sayHello() { socket.emit('hello', { token, name: myName() }); }
+socket.on('connect', sayHello);
+socket.on('hello', (d) => { token = d.token; localStorage.setItem('fq_token', token); });
+socket.on('toast', toast);
+socket.on('queue:waiting', (d) => { queued = d.category; if (route().name === 'online') renderLobby(); });
+socket.on('opponent-left', () => { toast('Tu rival se fue de la partida'); });
+socket.on('left', () => { online = null; location.hash = '#/online'; });
+socket.on('state', (s) => {
+  clockOffset = s.now - Date.now();
+  online = s;
+  queued = null;
+  if (route().name !== 'game') location.hash = '#/partida';
+  else renderGame();
+});
+
+// ---------- router ----------
+function route() {
+  const hash = location.hash.replace(/^#/, '') || '/';
+  const [p, qs] = hash.split('?');
+  const parts = p.split('/').filter(Boolean);
+  const params = new URLSearchParams(qs || '');
+  if (!parts.length) return { name: 'home' };
+  if (parts[0] === 'solo') return { name: 'solo', id: decodeURIComponent(parts[1] || 'mix') };
+  if (parts[0] === 'online') return { name: 'online', code: params.get('sala'), category: params.get('cat') };
+  if (parts[0] === 'partida') return { name: 'game' };
+  if (parts[0] === 'crear') return { name: 'create' };
+  return { name: 'home' };
+}
+function render() {
+  const r = route();
+  document.querySelectorAll('[data-nav]').forEach((a) => {
+    const nav = a.dataset.nav;
+    a.classList.toggle('active', nav === r.name || (nav === 'online' && r.name === 'game') || (nav === 'home' && r.name === 'solo'));
+  });
+  stopSolo();
+  lastStageKey = null;
+  if (r.name === 'home') return renderHome();
+  if (r.name === 'solo') return renderSolo(r.id);
+  if (r.name === 'online') {
+    if (r.code) {
+      const code = r.code.toUpperCase();
+      history.replaceState(null, '', '#/online');
+      socket.emit('room:join', { code });
+    }
+    return renderLobby(r.category);
+  }
+  if (r.name === 'game') return online ? renderGame() : (location.hash = '#/online');
+  if (r.name === 'create') return renderCreate();
+}
+window.addEventListener('hashchange', render);
+
+// ---------- HOME ----------
+let catsCache = null;
+async function loadCats() {
+  catsCache = await api('/api/categories');
+  return catsCache;
+}
+function catCard(c) {
+  return h('div', { class: 'card cat', onclick: () => (location.hash = '#/solo/' + encodeURIComponent(c.id)) },
+    h('div', { class: 'emoji' }, c.emoji || '⚽'),
+    h('div', { class: 'title' }, c.name),
+    h('div', { class: 'desc' }, c.desc || ''),
+    h('div', { class: 'meta' }, `${c.count} preguntas${c.author ? ' · por ' + c.author : ''}`),
+    h('div', { class: 'actions' },
+      h('button', { class: 'btn primary', onclick: (e) => { e.stopPropagation(); location.hash = '#/solo/' + encodeURIComponent(c.id); } }, 'Jugar'),
+      h('button', { class: 'btn ghost', onclick: (e) => { e.stopPropagation(); location.hash = '#/online?cat=' + encodeURIComponent(c.id); } }, 'Online 1v1'),
+    ),
+  );
+}
+async function renderHome() {
+  mount(h('p', { class: 'sub' }, 'Cargando…'));
+  const { builtin, custom } = await loadCats();
+  const total = builtin.reduce((a, c) => a + c.count, 0);
+  mount(
+    h('div', { class: 'hero' },
+      h('div', {},
+        h('h1', {}, '¿Cuánto sabés de ', h('span', {}, 'fútbol'), '?'),
+        h('p', { class: 'sub' }, 'Elegí un quiz y jugá solo, o desafiá a alguien online: pregunta y pregunta hasta que uno pierda las 3 vidas.'),
+      ),
+      h('div', { class: 'row' },
+        h('a', { class: 'btn primary big', href: '#/online' }, '⚔️ Jugar online'),
+        h('a', { class: 'btn ghost big', href: '#/crear' }, '✏️ Crear quiz'),
+      ),
+    ),
+    h('div', { class: 'grid' },
+      ...builtin.map(catCard),
+      catCard({ id: 'mix', name: 'Mezcla', emoji: '🎲', desc: 'Un poco de todo, al azar', count: total }),
+    ),
+    h('div', { class: 'section-title' },
+      h('h2', {}, 'Hechos por la gente'),
+      h('a', { class: 'btn ghost', href: '#/crear' }, '+ Crear el tuyo'),
+    ),
+    custom.length ? h('div', { class: 'grid' }, ...custom.map(catCard)) : h('div', { class: 'empty' }, 'Todavía no hay quizzes creados. Hacé el primero.'),
+  );
+}
+
+// ---------- SOLO ----------
+let soloTimer = null;
+function stopSolo() { clearInterval(soloTimer); soloTimer = null; }
+async function renderSolo(id) {
+  mount(h('p', { class: 'sub' }, 'Cargando…'));
+  let data;
+  try { data = await api('/api/quiz/' + encodeURIComponent(id) + '?n=500'); }
+  catch (e) { return mount(h('div', { class: 'empty' }, e.message)); }
+  // Elegimos 10 priorizando las que todavía no te tocaron en este quiz.
+  // Cuando ya viste todas, se reinicia el registro.
+  const seenKey = 'fq_seen_' + id;
+  let seen = [];
+  try { seen = JSON.parse(localStorage.getItem(seenKey) || '[]'); } catch {}
+  const fresh = data.questions.filter((q) => !seen.includes(q.q));
+  const rest = data.questions.filter((q) => seen.includes(q.q));
+  const qs = [...fresh, ...rest].slice(0, 10);
+  if (fresh.length < 10) seen = [];
+  try { localStorage.setItem(seenKey, JSON.stringify([...seen, ...qs.map((q) => q.q)])); } catch {}
+  let i = 0, score = 0, streak = 0, best = 0;
+  const SECS = 15;
+
+  const show = () => {
+    stopSolo();
+    if (i >= qs.length) return finish();
+    const q = qs[i];
+    let left = SECS * 10;
+    const bar = h('div');
+    const timer = h('div', { class: 'timer' }, bar);
+    const opts = q.options.map((o, k) => h('button', { class: 'opt', onclick: () => pick(k) }, o));
+    const pick = (k) => {
+      stopSolo();
+      opts.forEach((b, j) => {
+        b.disabled = true;
+        if (j === q.answer) b.classList.add('correct');
+        else if (j === k) b.classList.add('wrong');
+      });
+      if (k === q.answer) { score++; streak++; best = Math.max(best, streak); } else streak = 0;
+      setTimeout(() => { i++; show(); }, 1400);
+    };
+    mount(h('div', { class: 'qbox' },
+      h('div', { class: 'progress' }, h('span', {}, `${data.name} · ${i + 1}/${qs.length}`), h('span', {}, `✅ ${score}${streak > 1 ? ` · 🔥 racha ${streak}` : ''}`)),
+      timer,
+      h('div', { class: 'qtext' }, q.q),
+      h('div', { class: 'options' }, ...opts),
+    ));
+    soloTimer = setInterval(() => {
+      left--;
+      bar.style.width = (left / (SECS * 10)) * 100 + '%';
+      timer.classList.toggle('low', left < 50);
+      if (left <= 0) pick(-1);
+    }, 100);
+  };
+
+  const finish = () => {
+    const pct = score / qs.length;
+    const msg = pct === 1 ? 'Perfecto. Sos una enciclopedia.' : pct >= .7 ? 'Muy bien, sabés bastante.' : pct >= .4 ? 'Ahí ahí. Se puede mejorar.' : 'Uff. A mirar más fútbol.';
+    mount(h('div', { class: 'result card' },
+      h('div', { class: 'sub' }, data.name),
+      h('div', { class: 'score' }, `${score}/${qs.length}`),
+      h('h3', {}, msg),
+      best > 2 ? h('p', { class: 'sub' }, `Mejor racha: ${best} seguidas`) : null,
+      h('div', { class: 'row', style: 'justify-content:center' },
+        h('button', { class: 'btn primary', onclick: () => renderSolo(id) }, 'Otra vez'),
+        h('a', { class: 'btn ghost', href: '#/online?cat=' + encodeURIComponent(id) }, 'Desafiar a alguien con este quiz'),
+        h('a', { class: 'btn ghost', href: '#/' }, 'Volver'),
+      ),
+    ));
+  };
+  show();
+}
+
+// ---------- LOBBY ONLINE ----------
+async function renderLobby(presetCat) {
+  const { builtin, custom } = catsCache || (await loadCats());
+  if (route().name !== 'online') return;
+  const sel = h('select', {},
+    h('option', { value: 'mix' }, '🎲 Mezcla'),
+    ...builtin.map((c) => h('option', { value: c.id }, `${c.emoji} ${c.name}`)),
+    ...custom.map((c) => h('option', { value: c.id }, `${c.emoji} ${c.name} (comunidad)`)),
+  );
+  sel.value = presetCat && [...sel.options].some((o) => o.value === presetCat) ? presetCat : sel.value;
+  const lives = h('select', {}, h('option', { value: 1 }, '1 vida (muerte súbita)'), h('option', { value: 3 }, '3 vidas'), h('option', { value: 5 }, '5 vidas'));
+  lives.value = '3';
+  const chall = h('input', { type: 'number', min: 0, max: 10, value: 3 });
+  const code = h('input', { placeholder: 'ABCD', maxlength: 4, style: 'text-transform:uppercase;letter-spacing:4px;font-weight:800' });
+
+  mount(
+    h('h1', {}, 'Online 1v1'),
+    serverUp ? null : h('div', { class: 'banner bad' },
+      h('b', {}, 'No hay conexión con el servidor. '),
+      'Para jugar online abrí una terminal en la carpeta del juego, corré ', h('code', {}, 'npm install'), ' y ', h('code', {}, 'npm start'),
+      ', y entrá a ', h('a', { href: 'http://localhost:3000' }, 'http://localhost:3000'), '. Los quizzes solos y crear quiz andan igual.'),
+    h('p', { class: 'sub' }, 'Turnos alternados. En tu turno respondés una pregunta del banco o le hacés vos una pregunta a tu rival. El primero que pierde todas las vidas, pierde.'),
+    queued
+      ? h('div', { class: 'banner warn row', style: 'justify-content:space-between' },
+          h('span', { class: 'pulse' }, `Buscando rival en "${queued}"…`),
+          h('button', { class: 'btn ghost', onclick: () => { socket.emit('queue:leave'); queued = null; renderLobby(); } }, 'Cancelar'))
+      : null,
+    h('div', { class: 'lobby' },
+      h('div', { class: 'card stack' },
+        h('h3', {}, 'Crear sala'),
+        h('label', { class: 'f' }, 'Categoría', sel),
+        h('div', { class: 'row', style: 'flex-wrap:nowrap' },
+          h('label', { class: 'f', style: 'flex:1' }, 'Vidas', lives),
+          h('label', { class: 'f', style: 'flex:1' }, 'Preguntas propias por jugador', chall),
+        ),
+        h('button', { class: 'btn primary', onclick: () => socket.emit('room:create', { category: sel.value, lives: Number(lives.value), challenges: Number(chall.value) }) }, 'Crear sala y pasar el código'),
+        h('button', { class: 'btn ghost', onclick: () => socket.emit('queue:join', { category: sel.value }) }, '🎲 Buscar rival al azar'),
+      ),
+      h('div', { class: 'card stack' },
+        h('h3', {}, 'Unirme con código'),
+        h('label', { class: 'f' }, 'Código de sala', code),
+        h('button', { class: 'btn primary', onclick: () => code.value.trim() && socket.emit('room:join', { code: code.value.trim().toUpperCase() }) }, 'Entrar'),
+        h('div', { class: 'hint' },
+          h('b', {}, 'Cómo funcionan las preguntas propias: '),
+          'escribís una pregunta y la respuesta. Si tu rival la erra, pierde una vida. Si reclama y reconocés que tu respuesta estaba mal, la vida la perdés vos y además perdés tu próximo turno. Si no lo reconocés, el desafío se anula (cada jugador tiene 2 reclamos).'),
+      ),
+    ),
+  );
+}
+
+// ---------- PARTIDA ONLINE ----------
+let lastStageKey = null;
+let $stage = null, $board = null, $log = null, $timerBar = null, $timerWrap = null;
+let tick = null;
+
+function renderGame() {
+  const s = online;
+  if (!s) return;
+  if (!$stage || !document.body.contains($stage)) {
+    $board = h('div', { class: 'board' });
+    $timerBar = h('div');
+    $timerWrap = h('div', { class: 'timer' }, $timerBar);
+    $stage = h('div', { class: 'card stage' });
+    $log = h('div', { class: 'log' });
+    mount(
+      $board,
+      h('div', { class: 'layout' },
+        h('div', {}, $timerWrap, $stage),
+        h('div', { class: 'card' }, h('h3', {}, 'Relato'), $log,
+          h('button', { class: 'btn ghost', style: 'margin-top:14px;width:100%', onclick: () => { if (!online || online.phase === 'over' || online.phase === 'waiting' || confirm('¿Abandonar la partida? Perdés automáticamente.')) socket.emit('room:leave'); } }, 'Salir')),
+      ),
+    );
+    lastStageKey = null;
+    clearInterval(tick);
+    tick = setInterval(updateTimer, 200);
+  }
+  renderBoard(s);
+  $log.replaceChildren(...s.log.map((l) => h('div', {}, l.text)));
+  $log.scrollTop = $log.scrollHeight;
+
+  // Solo re-dibujo el centro si cambió la situación (así no se borra lo que estás escribiendo)
+  const key = [s.phase, s.turn, s.bank?.q, s.bank?.picked, s.challenge?.q, s.challenge?.given, s.challenge?.resolution, s.rematch.join(), s.players.map((p) => p.connected).join()].join('|');
+  if (key !== lastStageKey) {
+    const needsMe = (s.phase === 'choose' && s.turn === s.me) || (s.phase === 'challenge-answer' && s.turn !== s.me) ||
+      (s.phase === 'challenge-review' && s.turn !== s.me) || (s.phase === 'dispute' && s.turn === s.me);
+    if (needsMe && lastStageKey !== null && navigator.vibrate) navigator.vibrate(60);
+    lastStageKey = key;
+    $stage.replaceChildren(...stage(s).filter(Boolean));
+    if (window.innerWidth < 860 && $board.getBoundingClientRect().top < 0) window.scrollTo({ top: 0, behavior: 'smooth' });
+    const first = $stage.querySelector('[data-autofocus]');
+    if (first && (first.tagName !== 'BUTTON' || window.matchMedia('(hover: hover)').matches)) first.focus({ preventScroll: true });
+  }
+  updateTimer();
+}
+
+function updateTimer() {
+  const s = online;
+  if (!s || !$timerBar) return;
+  if (!s.deadline || s.phase.endsWith('result')) { $timerWrap.style.visibility = 'hidden'; return; }
+  $timerWrap.style.visibility = 'visible';
+  const total = { choose: 15, bank: 20, writing: 90, 'challenge-answer': 40, 'challenge-review': 25, dispute: 30 }[s.phase] || 20;
+  const left = Math.max(0, (s.deadline - (Date.now() + clockOffset)) / 1000);
+  $timerBar.style.width = Math.min(100, (left / total) * 100) + '%';
+  $timerWrap.classList.toggle('low', left < 5);
+}
+
+function renderBoard(s) {
+  const card = (p, i) => p
+    ? h('div', { class: 'player' + (i === s.turn && s.phase !== 'waiting' && s.phase !== 'over' ? ' turn' : '') + (i === 1 ? ' right' : '') },
+        h('div', { class: 'pname' }, p.name, i === s.me ? ' (vos)' : '', p.connected ? '' : ' · 📡 desconectado'),
+        h('div', { class: 'hearts' }, hearts(p.lives, s.settings.lives)),
+        h('div', { class: 'small' }, `🎯 ${p.challengesLeft} preguntas propias · ⚖️ ${p.disputesLeft} reclamos${p.skipNext ? ' · ⏭️ pierde el próximo turno' : ''}`))
+    : h('div', { class: 'player' + (i === 1 ? ' right' : '') }, h('div', { class: 'pname pulse' }, 'Esperando rival…'));
+  $board.replaceChildren(card(s.players[0], 0), h('div', { class: 'vs' }, 'VS', h('div', { class: 'code' }, `SALA ${s.code} · ${s.categoryName}`)), card(s.players[1], 1));
+}
+
+function optionButtons(options, { onPick, answer = null, picked = null, disabled = false }) {
+  return h('div', { class: 'options' }, ...options.map((o, k) => {
+    const cls = ['opt'];
+    if (answer != null && k === answer) cls.push('correct');
+    else if (answer != null && k === picked) cls.push('wrong');
+    return h('button', { class: cls.join(' '), disabled: disabled || answer != null, onclick: () => onPick && onPick(k) }, o);
+  }));
+}
+
+function stage(s) {
+  const me = s.me, rivalIdx = 1 - me;
+  const meP = s.players[me], rival = s.players[rivalIdx];
+  const myTurn = s.turn === me;
+  const turnName = s.players[s.turn]?.name;
+  const c = s.challenge;
+
+  switch (s.phase) {
+    case 'waiting': {
+      const link = `${SHARE_BASE}#/online?sala=${s.code}`;
+      return [h('div', { class: 'waiting' },
+        h('p', { class: 'sub' }, 'Pasale este código a tu rival'),
+        h('div', { class: 'bigcode' }, s.code),
+        h('p', { class: 'hint' }, link),
+        h('div', { class: 'row', style: 'justify-content:center' },
+          h('button', { class: 'btn primary', onclick: () => {
+            if (navigator.share && !window.matchMedia('(hover: hover)').matches) navigator.share({ title: 'FutQuiz', text: `Jugá conmigo, sala ${s.code}`, url: link }).catch(() => {});
+            else navigator.clipboard?.writeText(link).then(() => toast('Link copiado'), () => toast(link));
+          } }, 'Compartir link'),
+        ),
+        h('p', { class: 'pulse sub', style: 'margin-top:20px' }, 'Esperando que entre alguien…'),
+      )];
+    }
+
+    case 'choose':
+      if (!myTurn) return [h('div', { class: 'waiting' }, h('h3', { class: 'pulse' }, `${turnName} está eligiendo qué hacer…`))];
+      return [
+        h('h2', {}, 'Tu turno'),
+        h('div', { class: 'choice' },
+          h('button', { class: 'btn primary big', onclick: () => socket.emit('game:choose', { mode: 'bank' }), 'data-autofocus': true },
+            '❓ Responder una pregunta', h('small', {}, `Del quiz: ${s.categoryName}`)),
+          h('button', { class: 'btn big', onclick: () => socket.emit('game:choose', { mode: 'challenge' }) },
+            `🎯 Hacerle una pregunta a ${rival.name}`, h('small', {}, `Te quedan ${meP.challengesLeft}. Ojo: si ponés mal la respuesta, la vida la perdés vos.`)),
+        ),
+        h('p', { class: 'hint' }, 'Si no elegís a tiempo te toca una del banco.'),
+      ];
+
+    case 'bank':
+    case 'bank-result': {
+      const b = s.bank;
+      const done = s.phase === 'bank-result';
+      let banner = null;
+      if (done) {
+        const ok = b.picked === b.answer;
+        const who = myTurn ? 'Vos' : turnName;
+        banner = h('div', { class: 'banner ' + (ok ? 'good' : 'bad') }, ok ? `✅ ${who} la acert${myTurn ? 'aste' : 'ó'}` : b.picked === -1 ? `⏱️ Se acabó el tiempo` : `❌ ${who} le err${myTurn ? 'aste' : 'ó'}`);
+      }
+      return [
+        banner,
+        h('div', { class: 'progress' }, h('span', {}, myTurn ? 'Te toca responder' : `Responde ${turnName}`), h('span', {}, s.categoryName)),
+        h('div', { class: 'qtext' }, b.q),
+        optionButtons(b.options, { onPick: (k) => socket.emit('game:answer', { index: k }), answer: b.answer, picked: b.picked, disabled: !myTurn }),
+      ];
+    }
+
+    case 'writing': {
+      if (!myTurn) return [h('div', { class: 'waiting' }, h('h3', { class: 'pulse' }, `👀 ${turnName} te está escribiendo una pregunta…`), h('p', { class: 'sub' }, 'Andá calentando.'))];
+      const q = h('textarea', { rows: 2, maxlength: 200, placeholder: 'Ej: ¿Quién le hizo el gol a Holanda en el 78 en el alargue?', 'data-autofocus': true });
+      const ok = h('input', { maxlength: 80, placeholder: 'Respuesta correcta' });
+      const bads = [1, 2, 3].map((n) => h('input', { maxlength: 80, placeholder: `Opción incorrecta ${n} (opcional)` }));
+      const send = () => socket.emit('challenge:submit', { q: q.value, ok: ok.value, bad: bads.map((b) => b.value) });
+      return [
+        h('h2', {}, `Tu pregunta para ${rival.name}`),
+        h('div', { class: 'stack' },
+          h('label', { class: 'f' }, 'Pregunta', q),
+          h('label', { class: 'f' }, 'Respuesta correcta (podés poner alternativas con "/", ej: Kempes / Mario Kempes)', ok),
+          h('div', { class: 'qedit' }, h('div', { class: 'opts' }, ...bads)),
+          h('p', { class: 'hint' }, 'Si completás las 3 incorrectas es multiple choice. Si las dejás vacías, tu rival escribe la respuesta (se aceptan errores de tipeo chicos y el apellido solo).'),
+          h('button', { class: 'btn primary big', onclick: send }, 'Mandar pregunta 🎯'),
+        ),
+      ];
+    }
+
+    case 'challenge-answer': {
+      if (myTurn) {
+        return [
+          h('div', { class: 'banner warn' }, `Le preguntaste a ${rival.name}. Esperando su respuesta…`),
+          h('div', { class: 'qtext' }, c.q),
+          h('p', { class: 'sub' }, `Tu respuesta: ${c.ok}`),
+          c.options ? optionButtons(c.options, { disabled: true }) : null,
+        ];
+      }
+      if (c.options) {
+        return [
+          h('div', { class: 'banner warn' }, `🎯 Pregunta de ${turnName}`),
+          h('div', { class: 'qtext' }, c.q),
+          optionButtons(c.options, { onPick: (k) => socket.emit('challenge:answer', { value: k }) }),
+        ];
+      }
+      const inp = h('input', { maxlength: 80, placeholder: 'Escribí tu respuesta', 'data-autofocus': true,
+        onkeydown: (e) => e.key === 'Enter' && inp.value.trim() && socket.emit('challenge:answer', { value: inp.value }) });
+      return [
+        h('div', { class: 'banner warn' }, `🎯 Pregunta de ${turnName}`),
+        h('div', { class: 'qtext' }, c.q),
+        h('div', { class: 'row', style: 'flex-wrap:nowrap' }, inp, h('button', { class: 'btn primary', onclick: () => inp.value.trim() && socket.emit('challenge:answer', { value: inp.value }) }, 'Responder')),
+      ];
+    }
+
+    case 'challenge-review': {
+      const cmp = h('div', { class: 'compare' },
+        h('div', {}, h('small', {}, myTurn ? 'Tu respuesta' : `Respuesta de ${turnName}`), h('b', {}, c.ok)),
+        h('div', {}, h('small', {}, myTurn ? `Respondió ${rival.name}` : 'Respondiste'), h('b', {}, c.given)));
+      if (myTurn) return [h('div', { class: 'banner bad' }, `${rival.name} no coincidió con tu respuesta.`), h('div', { class: 'qtext' }, c.q), cmp, h('p', { class: 'pulse sub' }, `Esperando si acepta o reclama…`)];
+      return [
+        h('div', { class: 'banner bad' }, '❌ Según tu rival, le erraste'),
+        h('div', { class: 'qtext' }, c.q),
+        cmp,
+        h('div', { class: 'row' },
+          h('button', { class: 'btn', onclick: () => socket.emit('challenge:accept') }, 'Acepto, la erré (pierdo 1 vida)'),
+          h('button', { class: 'btn primary', disabled: meP.disputesLeft <= 0, onclick: () => socket.emit('challenge:dispute') }, `⚖️ Reclamar: su respuesta está mal (${meP.disputesLeft})`),
+        ),
+        h('p', { class: 'hint' }, 'Si reclamás, tu rival decide: si reconoce el error pierde él una vida y su próximo turno; si no, se anula la pregunta.'),
+      ];
+    }
+
+    case 'dispute': {
+      const cmp = h('div', { class: 'compare' },
+        h('div', {}, h('small', {}, myTurn ? 'Pusiste' : `Puso ${turnName}`), h('b', {}, c.ok)),
+        h('div', {}, h('small', {}, myTurn ? `Respondió ${rival.name}` : 'Respondiste'), h('b', {}, c.given)));
+      if (!myTurn) return [h('div', { class: 'banner warn' }, '⚖️ Reclamo enviado'), h('div', { class: 'qtext' }, c.q), cmp, h('p', { class: 'pulse sub' }, `${turnName} está decidiendo…`)];
+      return [
+        h('div', { class: 'banner warn' }, `⚖️ ${rival.name} dice que tu respuesta está mal`),
+        h('div', { class: 'qtext' }, c.q),
+        cmp,
+        h('div', { class: 'row' },
+          h('button', { class: 'btn danger', onclick: () => socket.emit('challenge:resolve', { admit: true }) }, 'Sí, me equivoqué (pierdo vida y turno)'),
+          h('button', { class: 'btn', onclick: () => socket.emit('challenge:resolve', { admit: false }) }, 'Mi respuesta está bien (se anula)'),
+        ),
+        h('p', { class: 'hint' }, 'Jugá limpio 😉'),
+      ];
+    }
+
+    case 'challenge-result': {
+      const answererName = myTurn ? rival.name : 'Vos';
+      const msgs = {
+        correct: ['good', `✅ ${answererName} ${myTurn ? 'la sacó' : 'la sacaste'}. Nadie pierde vida.`],
+        miss: ['bad', `❌ ${answererName} ${myTurn ? 'la erró' : 'la erraste'}: -1 vida.`],
+        timeout: ['bad', `⏱️ ${answererName} no ${myTurn ? 'respondió' : 'respondiste'} a tiempo: -1 vida.`],
+        'asker-wrong': ['bad', `🙃 ${myTurn ? 'Pusiste' : turnName + ' puso'} mal la respuesta: -1 vida y pierde el próximo turno.`],
+        annulled: ['warn', '🤝 Pregunta anulada. Nadie pierde vida.'],
+      };
+      const [cls, text] = msgs[c.resolution] || ['warn', ''];
+      return [h('div', { class: 'banner ' + cls }, text), h('div', { class: 'qtext' }, c.q),
+        h('div', { class: 'compare' }, h('div', {}, h('small', {}, 'Respuesta del que preguntó'), h('b', {}, c.ok)), h('div', {}, h('small', {}, 'Respondió'), h('b', {}, c.given)))];
+    }
+
+    case 'over': {
+      const won = s.winner === me;
+      const iAsked = s.rematch.includes(me);
+      const rivalAsked = s.rematch.includes(rivalIdx);
+      return [h('div', { class: 'result' },
+        h('div', { class: 'confetti' }, won ? '🏆' : '💀'),
+        h('h1', {}, won ? '¡Ganaste!' : `Ganó ${s.players[s.winner]?.name ?? 'tu rival'}`),
+        h('p', { class: 'sub' }, rivalAsked && !iAsked ? `${rival.name} quiere la revancha` : iAsked ? 'Esperando que tu rival acepte…' : ''),
+        h('div', { class: 'row', style: 'justify-content:center' },
+          rival?.connected !== false ? h('button', { class: 'btn primary', disabled: iAsked, onclick: () => socket.emit('game:rematch') }, '🔁 Revancha') : null,
+          h('button', { class: 'btn ghost', onclick: () => socket.emit('room:leave') }, 'Salir'),
+        ),
+      )];
+    }
+  }
+  return [];
+}
+
+// ---------- CREAR QUIZ ----------
+function renderCreate() {
+  const name = h('input', { maxlength: 50, placeholder: 'Ej: Copa Libertadores años 90' });
+  const emoji = h('input', { maxlength: 8, placeholder: '⚽', style: 'width:80px;text-align:center' });
+  const desc = h('input', { maxlength: 120, placeholder: 'De qué va (opcional)' });
+  const list = h('div', { class: 'stack' });
+
+  const addQ = (data = {}) => {
+    const q = h('textarea', { rows: 2, maxlength: 200, placeholder: 'Pregunta', value: data.q || '' });
+    const ok = h('input', { class: 'okin', maxlength: 80, placeholder: '✅ Respuesta correcta', value: data.ok || '' });
+    const bad = [0, 1, 2].map((n) => h('input', { maxlength: 80, placeholder: `❌ Incorrecta ${n + 1}`, value: data.bad?.[n] || '' }));
+    const box = h('div', { class: 'card qedit' },
+      h('header', {}, h('b', {}, 'Pregunta'), h('button', { class: 'btn ghost', onclick: () => { box.remove(); renumber(); } }, 'Borrar')),
+      q, h('div', { class: 'opts' }, ok, ...bad));
+    box._get = () => ({ q: q.value, ok: ok.value, bad: bad.map((b) => b.value) });
+    list.append(box);
+    renumber();
+  };
+  const renumber = () => [...list.children].forEach((c, i) => (c.querySelector('header b').textContent = `Pregunta ${i + 1}`));
+
+  const save = async () => {
+    try {
+      const { id } = await api('/api/custom', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: name.value, emoji: emoji.value, desc: desc.value, author: myName(), questions: [...list.children].map((c) => c._get()) }),
+      });
+      catsCache = null;
+      mount(h('div', { class: 'result card' },
+        h('div', { class: 'confetti' }, '🎉'),
+        h('h1', {}, 'Quiz creado'),
+        h('p', { class: 'sub' }, 'Ya aparece en la página principal y lo podés elegir para jugar online.'),
+        h('div', { class: 'row', style: 'justify-content:center' },
+          h('a', { class: 'btn primary', href: '#/solo/' + encodeURIComponent(id) }, 'Jugarlo'),
+          h('a', { class: 'btn ghost', href: '#/online?cat=' + encodeURIComponent(id) }, 'Desafiar a alguien'),
+          h('a', { class: 'btn ghost', href: '#/' }, 'Volver'))));
+    } catch (e) { toast(e.message); }
+  };
+
+  mount(
+    h('h1', {}, 'Crear quiz'),
+    h('p', { class: 'sub' }, 'Mínimo 3 preguntas, cada una con la correcta y 3 incorrectas. Queda público para que lo juegue cualquiera.'),
+    h('div', { class: 'card stack', style: 'margin-bottom:14px' },
+      h('div', { class: 'row', style: 'flex-wrap:nowrap' }, h('label', { class: 'f' }, 'Emoji', emoji), h('label', { class: 'f', style: 'flex:1' }, 'Nombre del quiz', name)),
+      h('label', { class: 'f' }, 'Descripción', desc)),
+    list,
+    h('div', { class: 'row', style: 'margin-top:14px' },
+      h('button', { class: 'btn', onclick: () => addQ() }, '+ Agregar pregunta'),
+      h('button', { class: 'btn primary', onclick: save }, 'Guardar quiz')),
+  );
+  addQ(); addQ(); addQ();
+}
+
+render();
+
+</script>
+</body>
+</html>
